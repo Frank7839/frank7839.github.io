@@ -126,15 +126,14 @@ a{color:inherit}
 .vplay:hover svg{transform:scale(1.08)}
 .vplay:focus-visible{outline:3px solid var(--mustard);outline-offset:-5px}
 .vid.on .vplay{display:none}
-.reels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
-.reel{min-width:0;display:grid;gap:16px;align-content:start}
+.reel{min-width:0;display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:end}
 .reel h3{margin:4px 0 6px}
 .reel p{margin:0 0 8px}
-.styles{list-style:none;margin:16px 0 0;padding:0 0 10px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(140px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x proximity}
+.styles{list-style:none;margin:16px 0 0;padding:0 0 10px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(124px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x proximity}
 .styles li{min-width:0;scroll-snap-align:start}
 .styles .vplay svg{width:44px;height:44px;padding:11px}
 .styles span{display:block;margin-top:8px;font-size:.88rem}
-@media (max-width:560px){.reels{grid-template-columns:1fr;gap:36px}.reel .vid{max-width:340px;width:100%}}
+@media (max-width:560px){.reel{grid-template-columns:1fr;gap:16px}.reel .vid{max-width:340px;width:100%}}
 .reel .tag{font-family:var(--f-mono);font-size:.76rem;color:var(--slate)}
 .reel h3{font-weight:800;font-variation-settings:"wdth" 112;font-size:var(--s4);line-height:1.1}
 .reel .spec,.sty-note{color:var(--slate);font-size:.92rem}
@@ -358,14 +357,12 @@ footer .foot-links a:hover{border-bottom-color:var(--mustard);color:var(--mustar
   <section class="sec" id="reels" style="padding-top:0">
     <div class="wrap grid12">
       <div class="sec-head">
-        <div class="label">Reels and ads</div>
+        <div class="label">Reels</div>
         <h2>Press play.</h2>
-        <p>An AI ad, an app promo and a few of the looks you can choose from.</p>
+        <p>An app promo and a few of the looks you can choose from.</p>
       </div>
       <div class="sec-body">
         <div class="reels">
-          <article class="reel"><div class="vid"><video preload="none" playsinline poster="reels/rested.jpg" src="reels/rested.mp4" aria-label="Rested, a 46-second AI drama ad"></video><button type="button" class="vplay" aria-label="Play Rested, a 46-second AI drama ad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button></div>
-            <div><div class="tag">AI drama ad · 0:46 · sound on</div><h3>Rested</h3><p>A short drama that sells a night serum: a breakup, a comeback and one good line at the wedding. The cast, scenes and voices are all AI-made.</p><p class="spec">Spec ad. Noviya is a brand I made up.</p></div></article>
           <article class="reel"><div class="vid"><video preload="none" playsinline poster="reels/chordsmith-promo.jpg" src="reels/chordsmith-promo.mp4" aria-label="Chordsmith promo, a 22-second app reel"></video><button type="button" class="vplay" aria-label="Play Chordsmith promo, a 22-second app reel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button></div>
             <div><div class="tag">App promo · 0:22 · no sound</div><h3>Chordsmith promo</h3><p>A caption-led reel for my songwriting app. Every word lights up in turn, so it works with the phone on mute.</p><p class="spec">Made for my own app.</p></div></article>
         </div>
