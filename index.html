@@ -296,7 +296,7 @@ footer .foot-links a:hover{border-bottom-color:var(--mustard);color:var(--mustar
 
 <div class="stats band" aria-label="At a glance">
   <div class="wrap">
-    <div class="stat"><b>06</b><span>Apps shipped</span></div>
+    <div class="stat"><b>07</b><span>Apps shipped</span></div>
     <div class="stat"><b>03</b><span>Languages · EN HI TE</span></div>
     <div class="stat"><b>75</b><span>Video looks to pick from</span></div>
     <div class="stat"><b>01</b><span>Person, brief to handover</span></div>
@@ -357,7 +357,7 @@ footer .foot-links a:hover{border-bottom-color:var(--mustard);color:var(--mustar
           <figure class="portrait"><img src="frankie.jpg" alt="Frankie in a navy kurta, arms crossed, in front of a carved green wall" width="480" height="600" loading="lazy"></figure>
           <div>
             <p>By day I'm a senior technical writer, turning complicated products into instructions people can follow. That habit runs through everything I make: clear structure, plain words, and handover notes so you're never stuck.</p>
-            <p>The rest of the time I design and build websites, AI-made ads and reels. Six of my own apps are live and in use, from a songwriting studio to a photo-contest tracker.</p>
+            <p>The rest of the time I design and build websites, AI-made ads and reels. Seven of my own apps are live and in use, from a songwriting studio to a photo-contest tracker.</p>
             <ul class="facts"><li>Websites · ads · reels</li><li>English · Hindi · Telugu</li><li>Documented handover</li><li>Shoots on Fujifilm</li></ul>
           </div>
         </div>
@@ -427,7 +427,8 @@ const APPS=[
  {id:"anchorlist",name:"Anchorlist",tag:"Music · Listeners",desc:"Paste one song and get a playlist that stays in its genre and language, ready for Spotify or YouTube Music.",url:"https://anchorlist.franklin160371.workers.dev",act:"Open app",gx:0,gy:3,h:2.2,c:["#e9dcc0","#c9b78f","#faf2de"]},
  {id:"truecrop",name:"Truecrop",tag:"Image tool · Photographers",desc:"Crops and resizes images for social posts and contest entries without losing quality.",url:"https://truecrop.franklin160371.workers.dev",act:"Open app",gx:6,gy:3,h:1.8,c:["#e8b23a","#c8921f","#f6d27a"]},
  {id:"framestack",name:"Framestack",tag:"Video tool · Photographers",desc:"Step through a video frame by frame, grab the sharpest frame, or blend a range into one long-exposure, light-trail or clean-plate photo. Runs in the browser; nothing is uploaded.",url:"https://frank7839.github.io/framestack/",act:"Open app",gx:0,gy:6,h:2.4,c:["#23879b","#1a6675","#5fb3c3"]},
- {id:"you",name:"Your project",tag:"Open plot",desc:"This plot is free. Tell me what you want built and it could stand here next.",url:"https://forms.gle/uVM62EsfMTJfGq5U7",act:"Fill in the brief",gx:3,gy:6,h:0,c:[]}
+ {id:"kahi",name:"Kahi",tag:"Photo tool · Writers",desc:"Puts your own words on your own photos. It finds the calm part of the shot, sets the lines in matched fonts for English, Hindi or Telugu, and sizes the post for Instagram. Free, with no sign-up.",url:"https://kahi.franklin160371.workers.dev",act:"Open app",gx:3,gy:6,h:2,c:["#c9657c","#9c4459","#e59aab"]},
+ {id:"you",name:"Your project",tag:"Open plot",desc:"This plot is free. Tell me what you want built and it could stand here next.",url:"https://forms.gle/uVM62EsfMTJfGq5U7",act:"Fill in the brief",gx:6,gy:6,h:0,c:[]}
 ];
 
 /* ---------- isometric city ---------- */
@@ -446,7 +447,6 @@ function windows(g,x,y,w,d,h){
     for(let a=.3;a<w-.3;a+=.55)el("polygon",{points:pts([[x+a,y+d,z],[x+a+.28,y+d,z],[x+a+.28,y+d,z+.32],[x+a,y+d,z+.32]]),fill:"rgba(250,245,234,.55)"},g);
   }
 }
-function tree(g,x,y){box(g,x-.08,y-.08,0,.16,.16,.5,["#7a5a3a","#5d4329","#8e6a45"]);const [cx,cy]=P(x,y,.95);el("circle",{cx,cy,r:9,fill:"#3f7a5a"},g);el("circle",{cx:cx-2.5,cy:cy-2.5,r:4,fill:"#5d9b77"},g)}
 
 /* sun + ground */
 {const [sx,sy]=P(4,4,5.4);el("circle",{cx:sx,cy:sy,r:92,fill:"#e8b23a",opacity:.95});el("circle",{cx:sx,cy:sy,r:92,fill:"none",stroke:"#d6452f","stroke-width":2,opacity:.6,transform:"translate(4,3)"})}
@@ -457,11 +457,10 @@ box(svg,-1,-1,-.6,10,10,.6,["#2b3c66","#131f38","#1f2e52"]);
 [[-1,2.5,9,2.5],[-1,5.5,9,5.5]].forEach(([x1,y1,x2,y2])=>{const a=P(x1,y1,0),b=P(x2,y2,0);el("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"#e8b23a","stroke-width":1,"stroke-dasharray":"4 6",opacity:.6})});
 
 /* draw order: by plot depth */
-const plots=[...APPS.map(a=>({type:"app",a,k:a.gx+a.gy})),{type:"char",k:6},{type:"park",gx:6,gy:6,k:12}];
+const plots=[...APPS.map(a=>({type:"app",a,k:a.gx+a.gy})),{type:"char",k:6}];
 plots.sort((p,q)=>p.k-q.k);
 const groups={},ORDER=[];
 plots.forEach(p=>{
-  if(p.type==="park"){const g=el("g",{});ORDER.push({g,x0:p.gx,y0:p.gy});[[.5,.5],[1.5,.6],[.9,1.5],[1.6,1.6]].forEach(([dx,dy])=>tree(g,p.gx+dx,p.gy+dy));return}
   if(p.type==="char"){ORDER.push({g:drawCharminar(),x0:3,y0:3});return}
   const a=p.a,g=el("g",{class:"bld",tabindex:0,role:"button","aria-label":a.name,"data-id":a.id});groups[a.id]=g;ORDER.push({g,x0:a.gx,y0:a.gy});
   if(a.id==="you"){
@@ -640,7 +639,7 @@ CONTACT.forEach((c,i)=>{const r=document.createElement("div");r.className="row";
   const plotC=g=>g-3;                 /* plot origin tile -> world centre */
   const groups={},anchors={};
   async function build(){
-    const all=["road-intersection","road-straight","road-straight-lightposts","pavement","grass-trees","grass-trees-tall","building-small-a","building-small-b","building-small-c","building-small-d","building-garage"].map(C)
+    const all=["road-intersection","road-straight","road-straight-lightposts","pavement","building-small-a","building-small-b","building-small-c","building-small-d","building-garage"].map(C)
       .concat(["vehicle-truck-red","vehicle-truck-yellow","vehicle-truck-green","vehicle-motorcycle"].map(R));
     await Promise.all(all.map(load));
     const jobs=[];
@@ -651,15 +650,14 @@ CONTACT.forEach((c,i)=>{const r=document.createElement("div");r.className="row";
       else if(ri)jobs.push(put(C((j===0||j===7)&&i===2?"road-straight-lightposts":"road-straight"),x,0,z,1,1,0));
       else if(rj)jobs.push(put(C((i===0||i===7)&&j===5?"road-straight-lightposts":"road-straight"),x,0,z,1,1,Math.PI/2));
       else{
-        const park=i>5&&j>5;
-        jobs.push(put(C(park?((i+j)%2?"grass-trees-tall":"grass-trees"):"pavement"),x,0,z,1));
+        jobs.push(put(C("pavement"),x,0,z,1));
       }
     }
     const tiles=await Promise.all(jobs);tiles.forEach(t=>scene.add(t));
     /* app buildings */
     const spec={
       chordsmith:{m:"building-small-a",n:3},radar:{m:"building-small-b",n:1},darkroom:{m:"building-small-c",n:1},
-      anchorlist:{m:"building-small-d",n:1},truecrop:{m:"building-garage",n:1},framestack:{m:"building-small-c",n:2}
+      anchorlist:{m:"building-small-d",n:1},truecrop:{m:"building-garage",n:1},framestack:{m:"building-small-c",n:2},kahi:{m:"building-small-d",n:2}
     };
     for(const a of APPS){
       const g=new THREE.Group(),cx=plotC(a.gx),cz=plotC(a.gy);g.position.set(cx,0,cz);g.userData.id=a.id;

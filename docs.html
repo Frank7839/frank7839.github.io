@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Frankie Studio · App Docs</title>
-<meta name="description" content="How each of Frankie's six live apps works: what it does, how to use it, what happens behind the scenes, and where your data goes.">
+<meta name="description" content="How each of Frankie's seven live apps works: what it does, how to use it, what happens behind the scenes, and where your data goes.">
 <meta name="theme-color" content="#1b2a4a">
 <link rel="canonical" href="https://frank7839.github.io/docs.html">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -169,7 +169,7 @@ footer a{color:var(--mustard)}
   <div class="grid-bg" aria-hidden="true"></div>
   <div class="stamp" aria-hidden="true"></div><div class="stamp2" aria-hidden="true"></div>
   <div class="in">
-    <div class="kicker">Documentation · 6 live apps</div>
+    <div class="kicker">Documentation · 7 live apps</div>
     <h1>How every app works.</h1>
     <p>For each app: what it's for, how to use it step by step, what happens behind the scenes after you tap a button, where your data goes, and its known limits. Everything here is written in plain words, with no sign-up needed.</p>
     <div class="search" role="search">
@@ -298,32 +298,33 @@ const APPS=[
   id:"darkroom",name:"Caption Darkroom",icon:"✎",color:"#7a5c9e",
   tagline:"Drop a photo or video and get captions, hashtags and where to post it.",
   url:"https://caption-darkroom.franklin160371.workers.dev/",
-  tags:["Social media","AI","Bring your own key"],
-  facts:{"Runs on":"Cloudflare Worker","AI":"Gemini or Claude","Account":"Your own API key","Install":"Web page"},
+  tags:["Social media","AI","No key needed"],
+  facts:{"Runs on":"Cloudflare Worker","AI":"Built-in Gemini, or your own key","Account":"Not needed","Install":"Yes, from the browser"},
   overview:`<p>Caption Darkroom looks at your photo or video and writes a full post package: captions in the tone and language you choose, tiered hashtags, and suggestions for which platforms suit the shot best.</p>
   <div class="cols">
-    <div class="box"><h5>Inputs</h5><ul><li>JPG, PNG, WebP, MP4, MOV or WebM</li><li>Tone: Auto, Casual, Witty, Poetic, Professional, Punchy</li><li>Language: English, Hinglish, Hindi, Telugu, Tamil, Spanish</li><li>Optional "Shot on", camera settings and context</li></ul></div>
+    <div class="box"><h5>Inputs</h5><ul><li>JPG, PNG, WebP, MP4, MOV or WebM</li><li>Up to 10 photos at once for a carousel</li><li>Tone: Auto, Casual, Witty, Poetic, Professional, Punchy</li><li>Language: English, Hinglish, Hindi, Telugu, Tamil, Spanish</li><li>Optional "Shot on", camera settings and context</li></ul></div>
     <div class="box"><h5>Output</h5><ul><li>Caption options</li><li>Tiered hashtags, plus gear hashtags if you add your camera</li><li>Best platforms to post on</li></ul></div>
     <div class="box"><h5>Smart details</h5><ul><li>Camera data (body, lens, aperture, shutter, ISO) auto-fills from original JPEGs</li><li>Videos are read as 4 frames across the clip</li></ul></div>
   </div>`,
   steps:[
-    ["Add your API key","Tap Add API key, pick Google Gemini (free tier) or Anthropic Claude, paste the key and Save. Get a free Gemini key at aistudio.google.com/apikey."],
     ["Drop your media","Drag in a photo or video, or tap to choose one."],
     ["Pick tone and language","Choose how the caption should sound and which language it's in."],
     ["Add details (optional)","\"Shot on\", camera settings and context make the result more specific. Camera settings fill in automatically from original JPEGs."],
     ["Analyze","Tap Analyze and the post package appears."],
-    ["Copy and post","Copy the caption and hashtags into your app."]
+    ["Copy and post","Copy the caption and hashtags into your app."],
+    ["Use your own key (optional)","The built-in AI needs no setup. If its free daily quota runs out, tap the button at the top right and add your own Gemini or Claude key."]
   ],
   flow:[
     ["you","You add a photo or video",""],
     ["device","Prepared on your device","Photos are resized, videos are cut into 4 frames, and camera data is read locally."],
-    ["ai","Sent to your AI provider","The request goes straight to Gemini or Claude using your own key."],
+    ["cloud","Passed on by the Worker","The built-in AI route forwards the request to Google. With your own key, this step is skipped."],
+    ["ai","Read by the AI","Gemini reads the shot and writes the package, or Claude does if you added a Claude key."],
     ["device","Package is shown","Captions, hashtags and platform picks appear on the page."]
   ],
   under:`<p>The site is a single web page served by a Cloudflare Worker. The heavy lifting (resizing, frame extraction, reading camera data) happens in your browser before anything is sent, which keeps requests small and fast.</p>
-  <table class="files"><tr><td>index.html</td><td>The app: upload, media prep, key settings and result display.</td></tr><tr><td>Model field</td><td>Defaults to a current Gemini Flash or Claude Sonnet model. If a provider retires a model, the site tells you, and you enter a current name.</td></tr></table>`,
-  privacy:`<ul><li>Your API key is stored only in your browser's local storage and is sent only to the AI provider you pick.</li><li>Your photo goes only to that AI provider for analysis.</li><li>The site itself stores nothing.</li></ul><div class="note">On Google's free Gemini tier, Google may review submitted content to improve its products. Use a paid key for client or private work.</div>`,
-  limits:`<ul><li>Hashtags are chosen to fit the content. The AI has no live data on what's trending today.</li><li>HEIC photos don't open in most browsers. Shoot JPEG or share as JPG first.</li><li>Photos sent through WhatsApp or downloaded from social apps usually lose camera data, so type it in.</li><li>Free-tier keys have per-minute and per-day limits.</li></ul>`
+  <table class="files"><tr><td>public/index.html</td><td>The app: upload, media prep, key settings and result display.</td></tr><tr><td>worker/worker.js</td><td>The built-in AI route. It holds the Gemini key, so the key never reaches your browser, and it only answers this site.</td></tr><tr><td>Model field</td><td>Defaults to a current Gemini Flash or Claude Sonnet model. If a provider retires a model, the site tells you, and you enter a current name.</td></tr></table>`,
+  privacy:`<ul><li>With the built-in AI, a resized copy of your photo (or 4 video frames) passes through the app's Cloudflare Worker to Google Gemini. The Worker doesn't save it.</li><li>With your own key, it goes straight from your browser to the AI provider you pick. The key stays in your browser's local storage.</li></ul><div class="note">On Google's free Gemini tier, Google may review submitted content to improve its products. That includes the built-in AI, so use your own paid key for client or private work.</div>`,
+  limits:`<ul><li>Hashtags are chosen to fit the content. The AI has no live data on what's trending today.</li><li>HEIC photos don't open in most browsers. Shoot JPEG or share as JPG first.</li><li>Photos sent through WhatsApp or downloaded from social apps usually lose camera data, so type it in.</li><li>The built-in AI shares one free quota between everyone, so it can be busy or run out for the day.</li></ul>`
 },
 {
   id:"anchorlist",name:"Anchorlist",icon:"⚓",color:"#9a6614",
@@ -428,17 +429,48 @@ const APPS=[
   <table class="files"><tr><td>framestack/index.html</td><td>The whole app: player, filmstrip, sharpness scoring, stacking and export.</td></tr></table>`,
   privacy:`<ul><li>Your video never leaves your device. No upload, no server, no AI.</li><li>Nothing is saved after you close the page.</li></ul>`,
   limits:`<ul><li>Frame stepping jumps by timestamp, so it can occasionally land one frame off. That doesn't matter for stacking.</li><li>No frame alignment yet: handheld clips stack into blur, so use a tripod or rest the camera on something.</li><li>HEVC videos (the default on many phones) may not open in some browsers, mostly Chrome on Windows. An H.264 MP4 copy works everywhere.</li><li>Clean plate is capped at 15 frames and 1920 px so phones don't run out of memory.</li><li>A video frame is not a photo: shoot 4K at a fast shutter speed for the sharpest stills.</li></ul>`
+},
+{
+  id:"kahi",name:"Kahi",icon:"क",color:"#a84a62",
+  tagline:"Put your own words on your own photos, sized for Instagram.",
+  url:"https://kahi.franklin160371.workers.dev/",
+  tags:["Photography","Writing","No sign-up"],
+  facts:{"Runs on":"Cloudflare Worker","AI":"Optional, with your own key","Account":"Not needed","Install":"Yes, Android and iPhone"},
+  overview:`<p>Kahi (कही, "said" in Hindi) sets a headline and a line of your writing on a photo. It finds the calm part of the picture, such as sky, mist, water or a plain wall, and places the words there so they stay readable.</p>
+  <div class="cols">
+    <div class="box"><h5>Your words</h5><ul><li>A private library for your lines, lyrics, poems and notes</li><li>Paste many at once, or import a .txt or Word .docx file</li><li>Starter lines by Frankie, credited on the image (you can turn that off)</li><li>Export and import the library as a file</li></ul></div>
+    <div class="box"><h5>Type</h5><ul><li>Font pairs that mix a bold headline with a cursive, handwritten or classic line</li><li>Matching fonts for Hindi and Telugu</li><li>14 colours, or any colour you pick</li></ul></div>
+    <div class="box"><h5>Finish</h5><ul><li>Post 4:5, Story 9:16 or square 1:1</li><li>Darken, film fade and soft shadow</li><li>Sign with your name in any script and your Instagram handle, or leave it unsigned</li></ul></div>
+  </div>`,
+  steps:[
+    ["Choose a photo","Quiet shots work best. On Android, once Kahi is installed, you can also share a photo to it from your Gallery."],
+    ["Pick a size and language","Post, Story or square, in English, Hinglish, Hindi, Telugu or Tenglish."],
+    ["Find words","Tap Find words for this photo to pick from the library, or type your own headline and line."],
+    ["Style it","Swipe through font pairs, change colours, drag the words to move them and pinch to resize."],
+    ["Sign it (optional)","Add your name and handle, or choose No mark."],
+    ["Save or share","Save the image, or tap Share to send it to Instagram. Copy the caption to paste with it."]
+  ],
+  flow:[
+    ["you","You choose a photo",""],
+    ["device","The calm area is found","The page looks for the part of the photo with the least detail. Nothing is uploaded."],
+    ["device","Words are placed and drawn","Your lines are set in the fonts you pick and drawn onto the photo."],
+    ["device","Saved or shared","The finished JPEG goes to your phone or straight to the share sheet."]
+  ],
+  under:`<p>Kahi is a single web page served by a Cloudflare Worker, with no server code behind it. Fonts come from Google Fonts and are kept on your device after first use.</p>
+  <table class="files"><tr><td>public/index.html</td><td>The whole app: photo placement, fonts, words library and export.</td></tr><tr><td>public/sw.js</td><td>Service worker for install, offline use and photos shared from the Gallery.</td></tr></table>`,
+  privacy:`<ul><li>Your words library is saved on your phone only. Nobody else can see it.</li><li>Without AI, photos never leave your device.</li><li>If you add your own Gemini key, the photo is sent to Google so the AI can read it and write new lines. The key stays on your device and is sent only to Google.</li></ul>`,
+  limits:`<ul><li>Clearing your browser data deletes your library, so export a copy first.</li><li>Busy photos with no empty space are hard to write on.</li><li>Offline, only fonts you've already used are available.</li><li>iPhones can't share a photo from the Photos app into Kahi. Open Kahi and tap Choose a photo instead.</li></ul>`
 }
 ];
 
 const CMP=[
- ["Where it runs","GitHub Pages","Cloudflare Worker","Cloudflare Worker","Cloudflare Worker","Cloudflare Worker","GitHub Pages"],
- ["Uses AI",0,0,1,1,0,0],
- ["Needs an API key",0,0,1,0,0,0],
- ["Sends your content out","No","No","To your AI provider","Song info to Gemini and Deezer","No","No"],
- ["Saves on your device","Songs, clips","Shortlist","API key","—","—","—"],
- ["Installable app",1,1,0,1,1,0],
- ["Works offline","Once loaded",1,0,0,1,"Once loaded"]
+ ["Where it runs","GitHub Pages","Cloudflare Worker","Cloudflare Worker","Cloudflare Worker","Cloudflare Worker","GitHub Pages","Cloudflare Worker"],
+ ["Uses AI",0,0,1,1,0,0,"Optional"],
+ ["Needs an API key",0,0,0,0,0,0,"Only for AI"],
+ ["Sends your content out","No","No","Photo to Gemini, or your AI provider","Song info to Gemini and Deezer","No","No","Only if you turn on AI"],
+ ["Saves on your device","Songs, clips","Shortlist","Your own key, if added","—","—","—","Words library"],
+ ["Installable app",1,1,1,1,1,0,1],
+ ["Works offline","Once loaded",1,0,0,1,"Once loaded",1]
 ];
 
 const GLOSS=[
