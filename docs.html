@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Frankie Studio · App Docs</title>
-<meta name="description" content="How each of Frankie's seven live apps works: what it does, how to use it, what happens behind the scenes, and where your data goes.">
+<meta name="description" content="How each of Frankie's five live apps works: what it does, how to use it, what happens behind the scenes, and where your data goes.">
 <meta name="theme-color" content="#1b2a4a">
 <link rel="canonical" href="https://frank7839.github.io/docs.html">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -169,7 +169,7 @@ footer a{color:var(--mustard)}
   <div class="grid-bg" aria-hidden="true"></div>
   <div class="stamp" aria-hidden="true"></div><div class="stamp2" aria-hidden="true"></div>
   <div class="in">
-    <div class="kicker">Documentation · 7 live apps</div>
+    <div class="kicker">Documentation · 5 live apps</div>
     <h1>How every app works.</h1>
     <p>For each app: what it's for, how to use it step by step, what happens behind the scenes after you tap a button, where your data goes, and its known limits. Everything here is written in plain words, with no sign-up needed.</p>
     <div class="search" role="search">
@@ -179,8 +179,6 @@ footer a{color:var(--mustard)}
       <span><i class="dot" style="background:var(--mustard)"></i>You</span>
       <span><i class="dot" style="background:var(--teal)"></i>Your device</span>
       <span><i class="dot" style="background:var(--navy2);border:1px solid #fff"></i>Cloudflare / GitHub</span>
-      <span><i class="dot" style="background:var(--red)"></i>AI model</span>
-      <span><i class="dot" style="background:#7a5c9e"></i>Outside service</span>
     </div>
   </div>
 </div>
@@ -295,75 +293,6 @@ const APPS=[
   limits:`<div class="note warn">Rules are summarised automatically and can be wrong. Always confirm on the official page before paying or uploading.</div><ul><li>Some contests have full rules read from the organiser's page. Others come from directory listings and say so.</li><li>New contests appear when the list is refreshed, not in real time.</li></ul>`
 },
 {
-  id:"darkroom",name:"Caption Darkroom",icon:"✎",color:"#7a5c9e",
-  tagline:"Drop a photo or video and get captions, hashtags and where to post it.",
-  url:"https://caption-darkroom.franklin160371.workers.dev/",
-  tags:["Social media","AI","No key needed"],
-  facts:{"Runs on":"Cloudflare Worker","AI":"Built-in Gemini, or your own key","Account":"Not needed","Install":"Yes, from the browser"},
-  overview:`<p>Caption Darkroom looks at your photo or video and writes a full post package: captions in the tone and language you choose, tiered hashtags, and suggestions for which platforms suit the shot best.</p>
-  <div class="cols">
-    <div class="box"><h5>Inputs</h5><ul><li>JPG, PNG, WebP, MP4, MOV or WebM</li><li>Up to 10 photos at once for a carousel</li><li>Tone: Auto, Casual, Witty, Poetic, Professional, Punchy</li><li>Language: English, Hinglish, Hindi, Telugu, Tamil, Spanish</li><li>Optional "Shot on", camera settings and context</li></ul></div>
-    <div class="box"><h5>Output</h5><ul><li>Caption options</li><li>Tiered hashtags, plus gear hashtags if you add your camera</li><li>Best platforms to post on</li></ul></div>
-    <div class="box"><h5>Smart details</h5><ul><li>Camera data (body, lens, aperture, shutter, ISO) auto-fills from original JPEGs</li><li>Videos are read as 4 frames across the clip</li></ul></div>
-  </div>`,
-  steps:[
-    ["Drop your media","Drag in a photo or video, or tap to choose one."],
-    ["Pick tone and language","Choose how the caption should sound and which language it's in."],
-    ["Add details (optional)","\"Shot on\", camera settings and context make the result more specific. Camera settings fill in automatically from original JPEGs."],
-    ["Analyze","Tap Analyze and the post package appears."],
-    ["Copy and post","Copy the caption and hashtags into your app."],
-    ["Use your own key (optional)","The built-in AI needs no setup. If its free daily quota runs out, tap the button at the top right and add your own Gemini or Claude key."]
-  ],
-  flow:[
-    ["you","You add a photo or video",""],
-    ["device","Prepared on your device","Photos are resized, videos are cut into 4 frames, and camera data is read locally."],
-    ["cloud","Passed on by the Worker","The built-in AI route forwards the request to Google. With your own key, this step is skipped."],
-    ["ai","Read by the AI","Gemini reads the shot and writes the package, or Claude does if you added a Claude key."],
-    ["device","Package is shown","Captions, hashtags and platform picks appear on the page."]
-  ],
-  under:`<p>The site is a single web page served by a Cloudflare Worker. The heavy lifting (resizing, frame extraction, reading camera data) happens in your browser before anything is sent, which keeps requests small and fast.</p>
-  <table class="files"><tr><td>public/index.html</td><td>The app: upload, media prep, key settings and result display.</td></tr><tr><td>worker/worker.js</td><td>The built-in AI route. It holds the Gemini key, so the key never reaches your browser, and it only answers this site.</td></tr><tr><td>Model field</td><td>Defaults to a current Gemini Flash or Claude Sonnet model. If a provider retires a model, the site tells you, and you enter a current name.</td></tr></table>`,
-  privacy:`<ul><li>With the built-in AI, a resized copy of your photo (or 4 video frames) passes through the app's Cloudflare Worker to Google Gemini. The Worker doesn't save it.</li><li>With your own key, it goes straight from your browser to the AI provider you pick. The key stays in your browser's local storage.</li></ul><div class="note">On Google's free Gemini tier, Google may review submitted content to improve its products. That includes the built-in AI, so use your own paid key for client or private work.</div>`,
-  limits:`<ul><li>Hashtags are chosen to fit the content. The AI has no live data on what's trending today.</li><li>HEIC photos don't open in most browsers. Shoot JPEG or share as JPG first.</li><li>Photos sent through WhatsApp or downloaded from social apps usually lose camera data, so type it in.</li><li>The built-in AI shares one free quota between everyone, so it can be busy or run out for the day.</li></ul>`
-},
-{
-  id:"anchorlist",name:"Anchorlist",icon:"⚓",color:"#9a6614",
-  tagline:"Paste one song and get a playlist that stays in its genre and language.",
-  url:"https://anchorlist.franklin160371.workers.dev/",
-  tags:["Music","AI","Installable"],
-  facts:{"Runs on":"Cloudflare Worker","AI":"Google Gemini","Account":"Not needed","Install":"Yes, plus share-to-app"},
-  overview:`<p>Radio and autoplay drift because each next song is matched to the <i>previous</i> one. Anchorlist scores every track against your <b>original seed song</b>, so a Hindustani classical seed stays Hindustani classical and a Telugu song stays Telugu.</p>
-  <div class="cols">
-    <div class="box"><h5>Seed</h5><ul><li>Paste a link from Spotify, YouTube, YouTube Music, JioSaavn or Apple Music</li><li>Or type the song name, with the artist optional</li></ul></div>
-    <div class="box"><h5>Controls</h5><ul><li>Length: 10, 20 or 30 tracks</li><li>Strictness slider (default 85, "same tradition and form")</li><li>Allow neighbouring styles, or exact match only</li><li>An optional extra rule in your own words</li></ul></div>
-    <div class="box"><h5>Results</h5><ul><li>Seed fingerprint: tradition, language, raga or style, instruments, era</li><li>Verified tracks with match scores</li><li>Copy the list or download it as .txt</li></ul></div>
-  </div>`,
-  steps:[
-    ["Add a seed","Paste a song link and tap Read link, or tap \"or type it\" and enter the name. Add the artist if you know it."],
-    ["Choose length and strictness","10, 20 or 30 tracks. Higher strictness keeps results closer to the seed's tradition and form."],
-    ["Add a rule (optional)","For example \"only pre-2000 recordings\" or \"no film songs\"."],
-    ["Build playlist","Read the seed fingerprint and check the playlist."],
-    ["Export","Copy the list or download it as .txt."],
-    ["Send to Spotify or YouTube Music","In TuneMyMusic or Soundiiz, choose \"free text\" as the source, paste the list, pick your service and sign in there."]
-  ],
-  flow:[
-    ["you","You paste a link","Or type the song."],
-    ["cloud","Worker reads the link","/api/resolve works out the song and artist from the link."],
-    ["ai","Gemini fingerprints the seed","It describes the tradition, language, form and instruments, then suggests matching tracks scored against the seed."],
-    ["ext","Deezer verifies tracks","Every suggestion is checked against the Deezer catalogue so made-up songs are dropped."],
-    ["device","Playlist is shown","Verified tracks appear with scores, ready to copy or download."]
-  ],
-  under:`<table class="files">
-    <tr><td>POST /api/resolve</td><td>Takes <code>{ url }</code> and returns the source, song and artist.</td></tr>
-    <tr><td>POST /api/build</td><td>Takes the song, optional artist, count (10/20/30), strictness (50–100) and notes, and returns the fingerprint, verified tracks, unverified suggestions and stats.</td></tr>
-    <tr><td>src/index.js</td><td>Cloudflare Worker: API routes, Gemini calls and Deezer checks.</td></tr>
-    <tr><td>public/</td><td>The app page, icons and install files.</td></tr>
-  </table>
-  <p style="margin-top:14px">Reliability details: the Worker runs in a US region (Gemini rejects some regions), races several current Gemini models in parallel and keeps the first good answer, and uses fallback searches (artist plus core raga name) for classical titles that Deezer names differently.</p>`,
-  privacy:`<ul><li>No account needed and nothing to sign in to on Anchorlist itself.</li><li>Song links and names are sent to the Worker, Gemini and Deezer only to build your list.</li><li>Signing in to Spotify or YouTube Music happens on TuneMyMusic or Soundiiz, under their own policies.</li></ul>`,
-  limits:`<ul><li>Limited to 4 playlist builds per visitor per minute. This protects the shared free AI quota, and you'll see a "wait a moment" message if you hit it.</li><li>The free Gemini quota is shared by all visitors, so busy times can slow it down.</li><li>Export to music apps goes through a third-party importer. There's no one-tap export yet.</li></ul>`
-},
-{
   id:"truecrop",name:"Truecrop",icon:"⌗",color:"#1f4c39",
   tagline:"Crop and resize photos without the quality tax. Nothing leaves your device.",
   url:"https://truecrop.franklin160371.workers.dev/",
@@ -464,25 +393,24 @@ const APPS=[
 ];
 
 const CMP=[
- ["Where it runs","GitHub Pages","Cloudflare Worker","Cloudflare Worker","Cloudflare Worker","Cloudflare Worker","GitHub Pages","Cloudflare Worker"],
- ["Uses AI",0,0,1,1,0,0,"Optional"],
- ["Needs an API key",0,0,0,0,0,0,"Only for AI"],
- ["Sends your content out","No","No","Photo to Gemini, or your AI provider","Song info to Gemini and Deezer","No","No","Only if you turn on AI"],
- ["Saves on your device","Songs, clips","Shortlist","Your own key, if added","—","—","—","Words library"],
- ["Installable app",1,1,1,1,1,0,1],
- ["Works offline","Once loaded",1,0,0,1,"Once loaded",1]
+ ["Where it runs","GitHub Pages","Cloudflare Worker","Cloudflare Worker","GitHub Pages","Cloudflare Worker"],
+ ["Uses AI",0,0,0,0,"Optional"],
+ ["Needs an API key",0,0,0,0,"Only for AI"],
+ ["Sends your content out","No","No","No","No","Only if you turn on AI"],
+ ["Saves on your device","Songs, clips","Shortlist","—","—","Words library"],
+ ["Installable app",1,1,1,0,1],
+ ["Works offline","Once loaded",1,1,"Once loaded",1]
 ];
 
 const GLOSS=[
- ["Cloudflare Worker","A small program on Cloudflare's network that serves the app and, for some apps, runs the backend, such as talking to an AI."],
+ ["Cloudflare Worker","A small program on Cloudflare's network that serves the app."],
  ["GitHub Pages","Free hosting straight from a GitHub repository. Upload a new file and the site updates."],
  ["Service worker","A background script that lets a web app install like a phone app and open offline."],
  ["Installable app (PWA)","A website you can add to your home screen. It opens full-screen like a normal app."],
  ["Local storage","A small private space in your browser where an app keeps settings or drafts. It never leaves the device."],
  ["API key","A password-like code that lets an app use an AI service on your account. Keep it private."],
  ["Lossless crop","Cutting a JPEG without re-encoding it, so the kept pixels are identical to the original."],
- ["Lanczos-3","A high-quality resizing method that keeps edges sharp when shrinking photos."],
- ["Rate limit","A cap on how often something can be used, which protects a shared free quota."]
+ ["Lanczos-3","A high-quality resizing method that keeps edges sharp when shrinking photos."]
 ];
 
 const $=s=>document.querySelector(s);
