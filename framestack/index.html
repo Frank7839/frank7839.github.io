@@ -140,6 +140,7 @@ html{background:var(--bg)}h1{font-stretch:normal;font-size:1.4rem;font-weight:70
 .sl{display:grid;grid-template-columns:82px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:.88rem}.sl output{font-family:var(--f-mono);font-size:.8rem;text-align:right;color:var(--muted)}
 #play{min-width:52px}.modes label b{overflow-wrap:anywhere}
 hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:42px;padding:8px 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}input[type=text]::placeholder{color:var(--muted);opacity:.75}input[type=text]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#nameHint{overflow-wrap:anywhere}
 </style></head><body>
 <div class="wrap">
   <header>
@@ -199,7 +200,8 @@ hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
       </div>
 
       <div class="picks" id="picks" hidden>
-        <div class="pickhead"><h2 id="picksTitle">Best shots</h2><button id="saveZipBtn" class="primary">Save all (ZIP)</button></div>
+        <div class="pickhead"><h2 id="picksTitle">Best shots</h2></div>
+        <div class="row"><button id="picksSheetBtn" class="primary">Contact sheet of these</button><button id="saveZipBtn">Save all (ZIP)</button></div>
         <div class="pickgrid" id="pickGrid"></div>
       </div>
     </section>
@@ -226,7 +228,7 @@ hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
             <select id="sliceEdge"><option value="hard">Clean cuts</option><option value="soft">Melted together</option></select></label>
 
           <label class="field" data-for="best"><span>How many</span>
-            <select id="bestN"><option selected>5</option><option>10</option><option>15</option></select></label>
+            <select id="bestN"><option selected>5</option><option>10</option><option>15</option><option>20</option></select></label>
 
           <label class="field" data-for="avg lighten comet darken"><span>Frames to blend</span>
             <select id="step"><option value="0">Automatic</option><option value="1">Every frame</option><option value="2">Every 2nd frame</option><option value="3">Every 3rd frame</option><option value="5">Every 5th frame</option><option value="10">Every 10th frame</option></select></label>
@@ -238,6 +240,14 @@ hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
         <label class="check" data-for="avg lighten comet darken median echo slice"><input type="checkbox" id="steady" checked><span><b>Steady handheld</b><small>Lines frames up before blending. Trims the edges a little.</small></span></label>
         <div class="count" id="stackCount"></div>
         <button id="stackBtn" class="primary big">Make it</button>
+      </div>
+
+      <div class="panel">
+        <h2>Name and format</h2>
+        <label class="field"><span>Name</span><input type="text" id="outName" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="e.g. Golden hour portrait"></label>
+        <p class="hint" id="nameHint"></p>
+        <label class="field"><span>Save images as</span>
+          <select id="fmt"><option value="png">PNG, no quality loss</option><option value="jpg">JPEG, smaller file</option></select></label>
       </div>
 
       <div class="panel" id="resultPanel" hidden>
@@ -277,18 +287,17 @@ hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
           <button id="findBtn">Find sharpest</button>
           <button id="saveFrameBtn">Save this frame</button>
         </div>
-        <label class="field"><span>Save images as</span>
-          <select id="fmt"><option value="png">PNG, no quality loss</option><option value="jpg">JPEG, smaller file</option></select></label>
       </div>
 
       <div class="panel">
         <h2>Export many frames</h2>
         <p class="hint">Uses the part of the clip you marked.</p>
         <div class="opts">
-          <label class="field"><span>Contact sheet</span><select id="sheetN"><option value="12">12 frames</option><option value="20">20 frames</option><option value="32" selected>32 frames</option><option value="48">48 frames</option></select></label>
-          <label class="field"><span>Which frames</span><select id="sheetPick"><option value="best">Best shots</option><option value="even">Evenly spaced</option></select></label>
+          <label class="field"><span>Contact sheet size</span><select id="sheetN"><option value="12">12 frames</option><option value="20">20 frames</option><option value="32" selected>32 frames</option><option value="48">48 frames</option></select></label>
+          <label class="field"><span>Which frames</span><select id="sheetPick"><option value="best">New best shots</option><option value="even">Evenly spaced</option></select></label>
         </div>
         <label class="check"><input type="checkbox" id="sheetBig" checked><span><b>Best picture large on the sheet</b><small>Uses the effect you made, or the sharpest frame if you haven't made one.</small></span></label>
+        <p class="count" id="sheetCount"></p>
         <button id="sheetBtn" class="primary">Make contact sheet</button>
         <hr>
         <label class="field"><span>Frames in the ZIP</span><select id="zipN"><option value="0">All frames</option><option value="30">30, evenly spaced</option><option value="60">60, evenly spaced</option><option value="150">150, evenly spaced</option></select></label>
@@ -527,11 +536,11 @@ function updateUI(){
   $('#playhead').style.left=((S.cur+0.5)/src.count*100)+'%';
   const rb=$('#rangeBox'); rb.style.left=(S.inF/src.count*100)+'%'; rb.style.width=((S.outF-S.inF+1)/src.count*100)+'%';
   $('#rangeLbl').innerHTML=`From <b>${pad(S.inF+1,w)}</b> to <b>${pad(S.outF+1,w)}</b> · ${S.outF-S.inF+1} frames`;
-  const m=modeVal(),n=wanted().length,per=m==='best'?Math.min(n,300)+' frames checked':m==='echo'?$('#echoN').value+' copies from '+n+' frames':m==='slice'?n+' strips':n+' frames blended';
-  $('#stackCount').textContent=per; { const z=zipList().length,a=S.outF-S.inF+1; $('#zipCount').textContent=`ZIP: ${z} full-size ${$('#fmt').value.toUpperCase()} frames`+(+$('#zipN').value===0&&a>z?` (the first ${z} of ${a})`:''); } $('#steady').disabled=S.busy;
+  const m=modeVal(),n=wanted().length,per=m==='best'?(n>JUDGE()?`Checks ${JUDGE().toLocaleString()} of ${n.toLocaleString()} frames, evenly spaced`:`Checks all ${n.toLocaleString()} frames`):m==='echo'?$('#echoN').value+' copies from '+n+' frames':m==='slice'?n+' strips':n+' frames blended';
+  $('#stackCount').textContent=per; { $('#nameHint').textContent=`Files save as ${fileBase()}…`+(outName()?' It is also the title on the contact sheet.':' Type a name to change it.'); mineOption(); const v=$('#sheetPick').value,m=v==='mine',k=m?S.picks.length:+$('#sheetN').value; $('#sheetN').disabled=S.busy||m; $('#sheetCount').textContent=m?`Uses the ${k} shots you found with Best shots`:v==='best'?`Looks for ${k} best shots just for this sheet`:`${k} frames, evenly spaced`; } { const z=zipList().length,a=S.outF-S.inF+1; $('#zipCount').textContent=`ZIP: ${z} full-size ${$('#fmt').value.toUpperCase()} frames`+(+$('#zipN').value===0&&a>z?` (the first ${z} of ${a})`:''); } $('#steady').disabled=S.busy;
   document.querySelectorAll('.modes input').forEach(e=>e.disabled=S.busy);
   document.querySelectorAll('#pickGrid button').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.i===S.cur));
-  for(const id of ['b10','b1','f1','f10','setIn','setOut','clearRange','findBtn','saveFrameBtn','stackBtn','saveResultBtn','sampleBtn','makeVideoBtn','saveVideoBtn','saveZipBtn','play','sheetBtn','zipBtn','fx','fc','fs','crop','resetFin']) $('#'+id).disabled=S.busy;
+  for(const id of ['b10','b1','f1','f10','setIn','setOut','clearRange','findBtn','saveFrameBtn','stackBtn','saveResultBtn','sampleBtn','makeVideoBtn','saveVideoBtn','saveZipBtn','picksSheetBtn','sheetPick','play','sheetBtn','zipBtn','fx','fc','fs','crop','resetFin']) $('#'+id).disabled=S.busy;
   $('#openBtn').style.pointerEvents=S.busy?'none':''; $('#openBtn').style.opacity=S.busy?.45:1;
   $('#fps').disabled=S.busy;
 }
@@ -590,7 +599,7 @@ async function useSource(src){
   if(S.playing){ stopPlay(); await S.playDone; }
   S.loadToken++;
   if(S.src && S.src.url) URL.revokeObjectURL(S.src.url); if(S.src && S.src.close) S.src.close();
-  S.src=src; S.cur=0; S.inF=0; S.outF=src.count-1; S.sharp=null; S.result=null; S.al=null; S.picks=null; S.cmp=null; dropVideo(); $('#videoPanel').hidden=$('#picks').hidden=true;
+  S.src=src; S.cur=0; S.inF=0; S.outF=src.count-1; S.sharp=null; S.result=null; S.al=null; S.picks=null; S.cmp=null; $('#outName').value=''; dropVideo(); $('#videoPanel').hidden=$('#picks').hidden=true;
   $('#tabs').hidden=true; $('#resultPanel').hidden=true; setView('frame');
   frameCanvas.width=src.W; frameCanvas.height=src.H;
   $('#srcName').textContent=src.name;
@@ -725,7 +734,10 @@ $('#modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<div><input type="radi
 
 const breathe=()=>new Promise(r=>{ let f=0; const g=()=>{ if(!f){ f=1; r(); } }; requestAnimationFrame(g); setTimeout(g,60); });
 function canvasOf(w,h,read){ const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d',{willReadFrequently:!!read}); x.imageSmoothingQuality='high'; return [c,x]; }
-async function step(p,text){ if(S.cancel) throw new Error('cancel'); if(text) status(text); if(p!=null) progress(p); await breathe(); }
+let lastStep=0;
+async function step(p,text){ if(S.cancel) throw new Error('cancel'); if(performance.now()-lastStep<30) return; if(text) status(text); if(p!=null) progress(p); await breathe(); lastStep=performance.now(); }
+const outName=()=>$('#outName').value.trim().replace(/\s+/g,' ');
+const fileBase=()=>outName().replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').replace(/^[\s.]+|[\s.]+$/g,'').replace(/\s+/g,'_')||S.src.base;
 function spread(a,n){ n=Math.min(n,a.length); if(n<=1) return a.slice(0,1); return Array.from({length:n},(_,k)=>a[Math.round(k*(a.length-1)/(n-1))]); }
 const say=m=>Object.assign(new Error(m),{friendly:true});
 
@@ -962,10 +974,11 @@ for(const t of ['pointerup','pointercancel']) $('#well').addEventListener(t,()=>
 
 /* ---------- best shots ---------- */
 // Judges the marked range for sharpness and returns n sharp frames that look different and are spread out in time.
+const JUDGE=()=>S.src.exact||S.src.isSample?5000:300, toJudge=a=>spread(a,JUDGE());
 async function pickBest(N,hi){
   const src=S.src,k=640/Math.max(src.W,src.H),w=Math.round(src.W*k),h=Math.round(src.H*k),[c,x]=canvasOf(w,h,true),[tc,tx]=canvasOf(16,9,true),all=range();
   if(all.length<2) throw say('Set a range with at least two frames first.');
-  const list=spread(all,300),Q=[]; if(!S.sharp||S.sharp.length!==src.count) S.sharp=new Float32Array(src.count).fill(-1);
+  const list=toJudge(all),Q=[]; if(!S.sharp||S.sharp.length!==src.count) S.sharp=new Float32Array(src.count).fill(-1);
   const look=async i=>{ await src.draw(i,x,w,h); const s=lapVar(x.getImageData(0,0,w,h).data,w,h); S.sharp[i]=s; tx.drawImage(c,0,0,16,9); const d=tx.getImageData(0,0,16,9).data,g=new Float32Array(432); let m=0; for(let j=0,q=0;j<432;j+=3,q+=4){ g[j]=d[q]; g[j+1]=d[q+1]; g[j+2]=d[q+2]; m+=d[q+1]/144; } return {i,s:m<10||m>247?0:s,g}; };
   for(let n=0;n<list.length;n++){ Q.push(await look(list[n])); if(n%6===0) drawSharp(); await step(hi*(n+1)/list.length,`Judging frame ${n+1} of ${list.length}`); }
   const top=Math.max(...Q.map(q=>q.s))||1,gap=(S.outF-S.inF)/(N*1.6),pick=[];
@@ -977,7 +990,7 @@ async function pickBest(N,hi){
 async function bestShots(){
   const src=S.src,N=+$('#bestN').value; await navIdle(); S.busy=true; S.cancel=false; updateUI(); progress(0); S.result=null; S.cmp=null; dropVideo(); $('#picks').hidden=$('#tabs').hidden=$('#resultPanel').hidden=$('#videoPanel').hidden=true; setView('frame');
   try{
-    const {best,picks}=await pickBest(N,1); S.picks=picks; const G=$('#pickGrid'); G.textContent='';
+    const {best,picks}=await pickBest(N,1); S.picks=picks; S.pickBest=best; $('#sheetPick').value='best'; mineOption(true); const G=$('#pickGrid'); G.textContent='';
     for(const i of picks){ const B=document.createElement('button'),[q,qx]=canvasOf(Math.round(320*Math.min(1,src.W/src.H)),Math.round(320*Math.min(1,src.W/src.H)*src.H/src.W)); await src.draw(i,qx,q.width,q.height); B.append(q,document.createTextNode(`Frame ${i+1}${i===best?' · sharpest':''}`)); B.dataset.i=i; B.onclick=()=>goTo(i); G.append(B); }
     $('#picksTitle').textContent=`${picks.length} best shots`; $('#picks').hidden=false; S.busy=false; goTo(best);
     status('Tap a shot to view it, then Save this frame. Or save the whole set.');
@@ -988,12 +1001,12 @@ const CRC=new Uint32Array(256).map((_,n)=>{ for(let k=0;k<8;k++) n=n&1?0xEDB8832
 async function entry(name,blob){ let c=-1; for(const b of new Uint8Array(await blob.arrayBuffer())) c=CRC[(c^b)&255]^(c>>>8); return {name,blob,crc:~c>>>0,size:blob.size}; }
 function zip(files){ const parts=[],dir=[],enc=new TextEncoder(),now=new Date(),D=(now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate(),Tm=now.getHours()<<11|now.getMinutes()<<5; let off=0,ds=0;
   for(const f of files){ const c=f.crc,nm=enc.encode(f.name),L=f.size;
-    const hd=(sig,ex)=>{ const v=new DataView(new ArrayBuffer(ex?46:30)); let p=0; const u2=x=>{v.setUint16(p,x,true);p+=2},u4=x=>{v.setUint32(p,x,true);p+=4}; u4(sig); if(ex)u2(20); u2(20);u2(0);u2(0);u2(Tm);u2(D);u4(c);u4(L);u4(L);u2(nm.length);u2(0); if(ex){u2(0);u2(0);u2(0);u4(0);u4(off);} return v.buffer; };
+    const hd=(sig,ex)=>{ const v=new DataView(new ArrayBuffer(ex?46:30)); let p=0; const u2=x=>{v.setUint16(p,x,true);p+=2},u4=x=>{v.setUint32(p,x,true);p+=4}; u4(sig); if(ex)u2(20); u2(20);u2(0x800);u2(0);u2(Tm);u2(D);u4(c);u4(L);u4(L);u2(nm.length);u2(0); if(ex){u2(0);u2(0);u2(0);u4(0);u4(off);} return v.buffer; };
     dir.push(hd(0x02014b50,1),nm); ds+=46+nm.length; parts.push(hd(0x04034b50,0),nm,f.blob); off+=30+nm.length+L; }
   const v=new DataView(new ArrayBuffer(22)); v.setUint32(0,0x06054b50,true); v.setUint16(8,files.length,true); v.setUint16(10,files.length,true); v.setUint32(12,ds,true); v.setUint32(16,off,true); return new Blob([...parts,...dir,v.buffer],{type:'application/zip'}); }
 $('#saveZipBtn').onclick=async()=>{ if(S.busy||!S.picks) return; await navIdle(); S.busy=true; S.cancel=false; updateUI(); let z=null; const n=S.picks.length;
-  try{ const [c,x]=canvasOf(S.src.W,S.src.H),out=[],ext=$('#fmt').value; for(let k=0;k<n;k++){ await S.src.draw(S.picks[k],x,c.width,c.height); out.push(await entry(`${S.src.base}_frame${S.picks[k]+1}.${ext}`,await encode(c))); await step((k+1)/n,`Packing shot ${k+1} of ${n}`); } z=zip(out); status('Set ready to save.'); }catch(e){ fail(e,'Packing'); }
-  finish(); if(z) saveBlob(z,`${S.src.base}_best${n}.zip`); };
+  try{ const [c,x]=canvasOf(S.src.W,S.src.H),out=[],ext=$('#fmt').value; for(let k=0;k<n;k++){ await S.src.draw(S.picks[k],x,c.width,c.height); out.push(await entry(`${fileBase()}_frame${S.picks[k]+1}.${ext}`,await encode(c))); await step((k+1)/n,`Packing shot ${k+1} of ${n}`); } z=zip(out); status('Set ready to save.'); }catch(e){ fail(e,'Packing'); }
+  finish(); if(z) saveBlob(z,`${fileBase()}_best${n}.zip`); };
 
 /* ---------- video ---------- */
 const MUX='./lib/mp4-muxer.js';
@@ -1056,11 +1069,11 @@ async function saveBlob(blob,filename){
   catch(e){ const c=e&&e.code; if(c==='declined') toast('Save cancelled'); else if(c==='rate_limited') toast('A save prompt is already open'); else if(c==='too_large') status('That file is too large to save here.'); else showFallback(blob,filename); }
 }
 async function saveCanvas(canvas,name){ try{ saveBlob(await encode(canvas),`${name}.${$('#fmt').value}`); }catch(e){ fail(e,'Saving'); } }
-$('#saveFrameBtn').onclick=async()=>{ if(!S.src) return; await navIdle(); saveCanvas(frameCanvas,`${S.src.base}_frame${pad(S.cur+1,String(S.src.count).length)}`); };
+$('#saveFrameBtn').onclick=async()=>{ if(!S.src) return; await navIdle(); saveCanvas(frameCanvas,`${fileBase()}_frame${pad(S.cur+1,String(S.src.count).length)}`); };
 const tag=()=>S.result.name.toLowerCase().replace(/ /g,'');
-$('#saveResultBtn').onclick=()=>{ if(!S.result) return; clearTimeout(finT); rctx.putImageData(applyFinish(S.result.base),0,0); const a=+$('#crop').value; if(!a){ saveCanvas(resultCanvas,`${S.src.base}_${tag()}`); return; }
-  const r=cropRect(resultCanvas.width,resultCanvas.height,a),[c,x]=canvasOf(r.w,r.h); x.drawImage(resultCanvas,r.x,r.y,r.w,r.h,0,0,r.w,r.h); saveCanvas(c,`${S.src.base}_${tag()}_${{1:'1x1',.8:'4x5',.5625:'9x16',1.7778:'16x9'}[a]}`); };
-$('#saveVideoBtn').onclick=()=>{ if(S.vblob) saveBlob(S.vblob,`${S.src.base}_${tag()}.mp4`); };
+$('#saveResultBtn').onclick=()=>{ if(!S.result) return; clearTimeout(finT); rctx.putImageData(applyFinish(S.result.base),0,0); const a=+$('#crop').value; if(!a){ saveCanvas(resultCanvas,`${fileBase()}_${tag()}`); return; }
+  const r=cropRect(resultCanvas.width,resultCanvas.height,a),[c,x]=canvasOf(r.w,r.h); x.drawImage(resultCanvas,r.x,r.y,r.w,r.h,0,0,r.w,r.h); saveCanvas(c,`${fileBase()}_${tag()}_${{1:'1x1',.8:'4x5',.5625:'9x16',1.7778:'16x9'}[a]}`); };
+$('#saveVideoBtn').onclick=()=>{ if(S.vblob) saveBlob(S.vblob,`${fileBase()}_${tag()}.mp4`); };
 
 /* ---------- finishing: exposure, contrast, saturation, crop ---------- */
 const FIN={x:0,c:0,s:0}; let finT=null;
@@ -1080,24 +1093,29 @@ $('#crop').addEventListener('change',()=>{ setView('result'); }); const cropRO=n
 const range=()=>Array.from({length:S.outF-S.inF+1},(_,k)=>S.inF+k);
 // [columns, size of the big picture in cells] chosen so every row is full
 const SHEET={wide:{12:[4,2],20:[6,2],32:[6,2],48:[8,4]},tall:{12:[8,2],20:[8,2],32:[9,2],48:[13,2]},plainWide:{12:4,20:5,32:8,48:8},plainTall:{12:6,20:10,32:8,48:12}};
+// Finds a grid for any number of pictures with few gaps and a sensible overall shape.
+function fitGrid(n,big,ar){ let best=null; for(const hs of big?[2,3,4]:[0]) for(let cols=Math.max(1,hs+1);cols<=14;cols++){ const rows=Math.max(hs,Math.ceil((n+hs*hs)/cols)),gaps=rows*cols-hs*hs-n,shape=Math.abs(Math.log(cols*ar/rows/1.4)),cost=gaps*.35+shape+(big?Math.abs(hs*hs/(rows*cols)-.3):0); if(!best||cost<best[0]) best=[cost,cols,hs]; } return best.slice(1); }
+// Once Best shots has run, the sheet offers exactly those shots.
+function mineOption(select){ const el=$('#sheetPick'); let o=el.querySelector('[value=mine]'); if(!S.picks){ if(o){ const was=el.value==='mine'; o.remove(); if(was) el.value='best'; } return; } if(!o){ o=document.createElement('option'); o.value='mine'; el.prepend(o); } o.textContent=`My ${S.picks.length} best shots`; if(select) el.value='mine'; }
+$('#picksSheetBtn').onclick=()=>{ $('#sheetPick').value='mine'; updateUI(); $('#sheetBtn').click(); };
 $('#sheetBtn').onclick=async()=>{ const src=S.src; if(!src||S.busy) return; await navIdle(); const done=S.result&&S.result.base?S.result:null; S.busy=true; S.cancel=false; updateUI(); progress(0); let blob=null;
-  try{ const want=+$('#sheetN').value,useBest=$('#sheetPick').value==='best',big=$('#sheetBig').checked,wide=src.W>=src.H; let f,best=-1;
-    if(useBest||(big&&!done)){ const extra=big&&!done?1:0,P=await pickBest(want+extra,.7); best=P.best; f=useBest?P.picks:spread(range(),want); if(extra&&useBest) f=f.filter(i=>i!==best); f=f.slice(0,want); } else f=spread(range(),want);
-    const n=f.length; let cols,hs=0; if(big) [cols,hs]=SHEET[wide?'wide':'tall'][want]; else cols=SHEET[wide?'plainWide':'plainTall'][want]; if(n<want) cols=Math.max(hs+1,Math.min(cols,hs?cols:n));
+  try{ const want=+$('#sheetN').value,mine=$('#sheetPick').value==='mine'&&S.picks,useBest=mine||$('#sheetPick').value==='best',big=$('#sheetBig').checked,wide=src.W>=src.H; let f,best=-1;
+    if(mine){ best=S.pickBest; f=S.picks.filter(i=>!(big&&!done&&i===best)); } else if(useBest||(big&&!done)){ const extra=big&&!done?1:0,P=await pickBest(want+extra,.7); best=P.best; f=useBest?P.picks:spread(range(),want); if(extra&&useBest) f=f.filter(i=>i!==best); f=f.slice(0,want); } else f=spread(range(),want);
+    const n=f.length; let cols,hs=0; if(mine) [cols,hs]=fitGrid(n,big,src.W/src.H); else if(big) [cols,hs]=SHEET[wide?'wide':'tall'][want]; else cols=SHEET[wide?'plainWide':'plainTall'][want]; if(!mine&&n<want) cols=Math.max(hs+1,Math.min(cols,hs?cols:n));
     const taken=(r,c)=>r<hs&&c<hs,slots=[]; for(let r=0;slots.length<n||r<hs;r++) for(let c=0;c<cols;c++) if(!taken(r,c)) slots.push([r,c]); const rows=n?Math.max(hs,slots[n-1][0]+1):hs;
     const P=40,G=16,L=32,cw=Math.floor((3000-P*2-G*(cols-1))/cols),ch=Math.round(cw*src.H/src.W),[c,x]=canvasOf(P*2+cols*cw+(cols-1)*G,P*2+104+rows*(ch+L)+(rows-1)*G),wd=String(src.count).length,mono=z=>`500 ${z}px "JetBrains Mono", monospace`,top=P+104;
-    await Promise.race([document.fonts.ready,sleep(1500)]); x.fillStyle='#0F2D57'; x.fillRect(0,0,c.width,c.height); x.textBaseline='top'; x.fillStyle='#EEF4FA'; x.font='700 40px Unbounded, "Arial Black", sans-serif'; x.fillText(src.name,P,P,c.width-P*2);
-    x.fillStyle='#A3BAD6'; x.font=mono(24); x.fillText(`${useBest?n+' best shots':n+' frames'} · ${timecode(S.inF)} to ${timecode(S.outF)} · ${src.W}×${src.H} · ${src.fps} fps`,P,P+56,c.width-P*2);
+    await Promise.race([document.fonts.ready,sleep(1500)]); x.fillStyle='#0F2D57'; x.fillRect(0,0,c.width,c.height); x.textBaseline='top'; x.fillStyle='#EEF4FA'; x.font='700 40px Unbounded, "Noto Sans Telugu", "Noto Sans Devanagari", "Arial Black", sans-serif'; x.fillText(outName()||'Contact sheet',P,P,c.width-P*2);
+    x.fillStyle='#A3BAD6'; x.font=mono(24); x.fillText(`${mine?S.picks.length+' best shots':useBest?n+' best shots':n+' frames'} · ${timecode(S.inF)} to ${timecode(S.outF)} · ${src.W}×${src.H} · ${src.fps} fps`,P,P+56,c.width-P*2);
     if(big){ const bw=hs*cw+(hs-1)*G,bh=hs*ch+(hs-1)*(G+L); let im,r; if(done){ im=resultCanvas; const a=+$('#crop').value; r=a?cropRect(im.width,im.height,a):{x:0,y:0,w:im.width,h:im.height}; } else { const [t,tx]=canvasOf(src.W,src.H); await src.draw(best,tx,src.W,src.H); im=t; r={x:0,y:0,w:src.W,h:src.H}; }
       const k=Math.min(bw/r.w,bh/r.h),W=r.w*k,H=r.h*k,X=P+(bw-W)/2,Y=top+(bh-H)/2; x.fillStyle='#06162E'; x.fillRect(P,top,bw,bh); x.drawImage(im,r.x,r.y,r.w,r.h,X,Y,W,H); x.strokeStyle='#F6C744'; x.lineWidth=6; x.strokeRect(P+3,top+3,bw-6,bh-6); x.fillStyle='#F6C744'; x.font=mono(20); x.fillText(done?done.name:'Sharpest frame · '+pad(best+1,wd),P,top+bh+6,bw); }
-    const [t,tx]=canvasOf(cw,ch),fs=Math.max(13,Math.min(20,cw/15)),p0=useBest||big?.7:0; for(let k=0;k<n;k++){ const X=P+slots[k][1]*(cw+G),Y=top+slots[k][0]*(ch+L+G); await src.draw(f[k],tx,cw,ch); x.drawImage(t,X,Y); x.font=mono(fs); x.fillStyle='#F6C744'; x.fillText(pad(f[k]+1,wd)+(useBest&&f[k]===best?' ★':''),X,Y+ch+7); if(cw>210){ x.fillStyle='#A3BAD6'; x.textAlign='right'; x.fillText(timecode(f[k]),X+cw,Y+ch+7); x.textAlign='left'; } await step(p0+(1-p0)*(k+1)/n,`Placing frame ${k+1} of ${n}`); }
-    blob=await encode(c); status(`Contact sheet ready: ${n} ${useBest?'best shots':'frames'}${big?(done?', with your '+done.name.toLowerCase()+' on top':', with the sharpest frame on top'):''}. ${c.width}×${c.height}.`); }catch(e){ fail(e,'The contact sheet'); }
-  finish(); if(blob) saveBlob(blob,`${src.base}_contactsheet.${$('#fmt').value}`); };
+    const [t,tx]=canvasOf(cw,ch),fs=Math.max(13,Math.min(20,cw/15)),p0=mine?0:useBest||big?.7:0; for(let k=0;k<n;k++){ const X=P+slots[k][1]*(cw+G),Y=top+slots[k][0]*(ch+L+G); await src.draw(f[k],tx,cw,ch); x.drawImage(t,X,Y); x.font=mono(fs); x.fillStyle='#F6C744'; x.fillText(pad(f[k]+1,wd)+(useBest&&f[k]===best?' ★':''),X,Y+ch+7); if(cw>210){ x.fillStyle='#A3BAD6'; x.textAlign='right'; x.fillText(timecode(f[k]),X+cw,Y+ch+7); x.textAlign='left'; } await step(p0+(1-p0)*(k+1)/n,`Placing frame ${k+1} of ${n}`); }
+    blob=await encode(c); status(`Contact sheet ready: ${mine?'your '+S.picks.length:n} ${useBest?'best shots':'frames'}${big?(done?', with your '+done.name.toLowerCase()+' on top':', with the sharpest frame on top'):''}. ${c.width}×${c.height}.`); }catch(e){ fail(e,'The contact sheet'); }
+  finish(); if(blob) saveBlob(blob,`${fileBase()}_contactsheet.${$('#fmt').value}`); };
 const ZIPMAX=1500, zipList=()=>{ const n=+$('#zipN').value,f=range(); return n?spread(f,n):f.slice(0,ZIPMAX); };
 $('#zipBtn').onclick=async()=>{ const src=S.src; if(!src||S.busy) return; await navIdle(); const f=zipList(),n=f.length,wd=String(src.count).length; S.busy=true; S.cancel=false; updateUI(); progress(0); let z=null;
-  try{ const [c,x]=canvasOf(src.W,src.H),out=[]; let size=0; for(let k=0;k<n;k++){ await src.draw(f[k],x,src.W,src.H); const b=await encode(c); size+=b.size; if(size>3.5e9) throw say('That is over 3.5 GB. Choose JPEG or fewer frames.'); out.push(await entry(`${src.base}_frame${pad(f[k]+1,wd)}.${$('#fmt').value}`,b)); await step((k+1)/n,`Saving frame ${k+1} of ${n} · ${(size/1e6).toFixed(0)} MB`); }
+  try{ const [c,x]=canvasOf(src.W,src.H),out=[]; let size=0; for(let k=0;k<n;k++){ await src.draw(f[k],x,src.W,src.H); const b=await encode(c); size+=b.size; if(size>3.5e9) throw say('That is over 3.5 GB. Choose JPEG or fewer frames.'); out.push(await entry(`${fileBase()}_frame${pad(f[k]+1,wd)}.${$('#fmt').value}`,b)); await step((k+1)/n,`Saving frame ${k+1} of ${n} · ${(size/1e6).toFixed(0)} MB`); }
     z=zip(out); status(`ZIP ready: ${n} frames, ${(z.size/1e6).toFixed(0)} MB.`); }catch(e){ fail(e,'The ZIP'); }
-  finish(); if(z) saveBlob(z,`${src.base}_frames.zip`); };
+  finish(); if(z) saveBlob(z,`${fileBase()}_frames.zip`); };
 
 /* ---------- play ---------- */
 function playIcon(){ $('#playIco').setAttribute('d',S.playing?'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z':'M7 5v14l11-7z'); $('#play').setAttribute('aria-label',S.playing?'Pause':'Play'); }
@@ -1119,7 +1137,8 @@ let modeQ=0; async function modeChanged(){ syncMode(); const q=++modeQ; while(S.
 document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',modeChanged));
 function syncFit(){ $('#posField').hidden=$('#vFit').value!=='fill'||$('#vShape').value==='orig'; }
 $('#vFit').addEventListener('change',syncFit); $('#vShape').addEventListener('change',syncFit);
-for(const i of ['step','sliceN','echoN','bestN','zipN','fmt']) $('#'+i).addEventListener('change',updateUI);
+for(const i of ['step','sliceN','echoN','bestN','zipN','fmt','sheetN','sheetPick','sheetBig']) $('#'+i).addEventListener('change',updateUI);
+$('#outName').addEventListener('input',()=>updateUI());
 if(PHONE) $('#size').value='1920';
 
 /* ---------- resize ---------- */
