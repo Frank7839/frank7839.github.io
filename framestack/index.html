@@ -1,8 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Framestack · turn video into one photo</title>
-<meta name="description" content="Turn a video clip into a photo no single shot could take: handheld long exposures, light trails, echo shots and time slices, plus short reels. Runs in your browser; nothing is uploaded."><link rel="icon" href="../favicon-32.png">
+<meta name="description" content="Turn a video clip into a photo no single shot could take: handheld long exposures, light trails, echo shots and time slices, plus short reels. Runs in your browser; nothing is uploaded."><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#eceef2" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10131a" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Layout: editing-suite split. Dark viewing well + filmstrip on the left, a control column on the right; stacks to one column on phones. */
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:calc(12px + env(safe-area-inset-top,0px))}
@@ -1025,4 +1026,5 @@ let rzT; new ResizeObserver(()=>{ clearTimeout(rzT); rzT=setTimeout(async()=>{ i
 syncMode();
 useSource(SAMPLE[MODES[modeVal()].sample]());
 </script>
+<script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body></html>
