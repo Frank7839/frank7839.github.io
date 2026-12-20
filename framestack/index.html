@@ -141,6 +141,10 @@ html{background:var(--bg)}h1{font-stretch:normal;font-size:1.4rem;font-weight:70
 #play{min-width:52px}.modes label b{overflow-wrap:anywhere}
 hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
 input[type=text]{font:inherit;font-size:16px;width:100%;min-height:42px;padding:8px 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}input[type=text]::placeholder{color:var(--muted);opacity:.75}input[type=text]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#nameHint{overflow-wrap:anywhere}
+.sharpbox{display:grid;gap:8px}#sharpView{width:100%;height:auto;max-height:56vh;object-fit:contain;background:var(--well);border-radius:8px;display:block}
+.sharprow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.sharprow button{display:grid;gap:3px;padding:4px;font-size:.8rem;font-weight:500;align-content:start;min-height:0}.sharprow canvas{width:100%;height:auto;border-radius:4px;display:block}.sharprow button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+/* on phones, progress follows you while the app works */
+@media(max-width:959px){.working .progress{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--panel);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -8px 24px rgba(3,12,28,.45)}.picks{scroll-margin-top:12px}}
 </style></head><body>
 <div class="wrap">
   <header>
@@ -286,6 +290,11 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:42px;padding:
         <div class="row">
           <button id="findBtn">Find sharpest</button>
           <button id="saveFrameBtn">Save this frame</button>
+        </div>
+        <div class="sharpbox" id="sharpBox" hidden>
+          <canvas id="sharpView" aria-label="Selected sharp frame"></canvas>
+          <p class="count" id="sharpCap"></p>
+          <div class="sharprow" id="sharpRow"></div>
         </div>
       </div>
 
@@ -539,6 +548,7 @@ function updateUI(){
   const m=modeVal(),n=wanted().length,per=m==='best'?(n>JUDGE()?`Checks ${JUDGE().toLocaleString()} of ${n.toLocaleString()} frames, evenly spaced`:`Checks all ${n.toLocaleString()} frames`):m==='echo'?$('#echoN').value+' copies from '+n+' frames':m==='slice'?n+' strips':n+' frames blended';
   $('#stackCount').textContent=per; { $('#nameHint').textContent=`Files save as ${fileBase()}…`+(outName()?' It is also the title on the contact sheet.':' Type a name to change it.'); mineOption(); const v=$('#sheetPick').value,m=v==='mine',k=m?S.picks.length:+$('#sheetN').value; $('#sheetN').disabled=S.busy||m; $('#sheetCount').textContent=m?`Uses the ${k} shots you found with Best shots`:v==='best'?`Looks for ${k} best shots just for this sheet`:`${k} frames, evenly spaced`; } { const z=zipList().length,a=S.outF-S.inF+1; $('#zipCount').textContent=`ZIP: ${z} full-size ${$('#fmt').value.toUpperCase()} frames`+(+$('#zipN').value===0&&a>z?` (the first ${z} of ${a})`:''); } $('#steady').disabled=S.busy;
   document.querySelectorAll('.modes input').forEach(e=>e.disabled=S.busy);
+  if(S.shown!=null&&S.tops) sharpState();
   document.querySelectorAll('#pickGrid button').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.i===S.cur));
   for(const id of ['b10','b1','f1','f10','setIn','setOut','clearRange','findBtn','saveFrameBtn','stackBtn','saveResultBtn','sampleBtn','makeVideoBtn','saveVideoBtn','saveZipBtn','picksSheetBtn','sheetPick','play','sheetBtn','zipBtn','fx','fc','fs','crop','resetFin']) $('#'+id).disabled=S.busy;
   $('#openBtn').style.pointerEvents=S.busy?'none':''; $('#openBtn').style.opacity=S.busy?.45:1;
@@ -552,7 +562,7 @@ function setView(v){
   $('#tc').hidden=v!=='frame'; compare(S.cmp??null); cropBox();
 }
 function status(t){ $('#status').textContent=t; }
-function progress(p){ const w=$('#barWrap'); if(p==null){ w.hidden=true; return; } w.hidden=false; $('#bar').style.width=(p*100).toFixed(1)+'%'; }
+function progress(p){ const w=$('#barWrap'); if(p==null){ w.hidden=true; document.body.classList.remove('working'); return; } w.hidden=false; document.body.classList.add('working'); $('#bar').style.width=(p*100).toFixed(1)+'%'; }
 let toastT; function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>el.hidden=true,2600); }
 
 /* ---------- filmstrip ---------- */
@@ -599,7 +609,7 @@ async function useSource(src){
   if(S.playing){ stopPlay(); await S.playDone; }
   S.loadToken++;
   if(S.src && S.src.url) URL.revokeObjectURL(S.src.url); if(S.src && S.src.close) S.src.close();
-  S.src=src; S.cur=0; S.inF=0; S.outF=src.count-1; S.sharp=null; S.result=null; S.al=null; S.picks=null; S.cmp=null; $('#outName').value=''; dropVideo(); $('#videoPanel').hidden=$('#picks').hidden=true;
+  S.src=src; S.cur=0; S.inF=0; S.outF=src.count-1; S.sharp=null; S.result=null; S.al=null; S.picks=null; S.cmp=null; $('#outName').value=''; $('#sharpBox').hidden=true; S.shown=S.tops=null; dropVideo(); $('#videoPanel').hidden=$('#picks').hidden=true;
   $('#tabs').hidden=true; $('#resultPanel').hidden=true; setView('frame');
   frameCanvas.width=src.W; frameCanvas.height=src.H;
   $('#srcName').textContent=src.name;
@@ -637,7 +647,7 @@ $('#sampleBtn').addEventListener('click',async()=>{ await useSource(SAMPLE[MODES
 $('#fps').addEventListener('change',async e=>{
   const src=S.src; if(!src || !src.video) return;
   src.fps=+e.target.value; src.count=Math.max(1,Math.floor(src.video.duration*src.fps)); src.lastT=-1;
-  S.cur=Math.min(S.cur,src.count-1); S.inF=0; S.outF=src.count-1; S.sharp=null; S.al=null; S.picks=null; $('#picks').hidden=true; S.loadToken++;
+  S.cur=Math.min(S.cur,src.count-1); S.inF=0; S.outF=src.count-1; S.sharp=null; S.al=null; S.picks=null; $('#picks').hidden=$('#sharpBox').hidden=true; S.loadToken++;
   S.busy=true; updateUI(); await buildThumbs(); S.busy=false; updateUI(); goTo(S.cur);
 });
 let dragDepth=0;
@@ -677,32 +687,7 @@ function lapVar(d,w,h){
   for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const i=y*w+x, l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w]; s+=l; s2+=l*l; n++; }
   const m=s/n; return s2/n-m*m;
 }
-async function findSharpest(){
-  const src=S.src; if(!src) return;
-  await navIdle(); S.busy=true; S.cancel=false; updateUI();
-  if(!S.sharp || S.sharp.length!==src.count) S.sharp=new Float32Array(src.count).fill(-1);
-  const sw=320, sh=Math.max(2,Math.round(320*src.H/src.W)), sc=document.createElement('canvas'); sc.width=sw; sc.height=sh;
-  const sctx=sc.getContext('2d',{willReadFrequently:true});
-  const span=S.outF-S.inF+1, step=Math.max(1,Math.ceil(span/240));
-  const list=[]; for(let i=S.inF;i<=S.outF;i+=step) list.push(i);
-  const score=async i=>{ await src.draw(i,sctx,sw,sh); S.sharp[i]=lapVar(sctx.getImageData(0,0,sw,sh).data,sw,sh); };
-  status('Scoring sharpness…');
-  for(let k=0;k<list.length;k++){
-    if(S.cancel) break;
-    await score(list[k]); progress((k+1)/(list.length+(step>1?step*2:0)));
-    if(k%8===0){ drawSharp(); await nextFrame(); }
-  }
-  let best=-1, max=-1; for(let i=S.inF;i<=S.outF;i++) if(S.sharp[i]>max){ max=S.sharp[i]; best=i; }
-  if(step>1 && best>=0 && !S.cancel){
-    for(let i=Math.max(S.inF,best-step+1);i<=Math.min(S.outF,best+step-1);i++){ if(S.cancel) break; if(S.sharp[i]<0) await score(i); }
-    for(let i=S.inF;i<=S.outF;i++) if(S.sharp[i]>max){ max=S.sharp[i]; best=i; }
-  }
-  const cancelled=S.cancel;
-  S.busy=false; progress(null); drawSharp();
-  if(best>=0){ goTo(best); status(`${cancelled?'Stopped early. Sharpest so far':'Sharpest frame in range'}: frame ${best+1}.${step>1?' Long range, so every '+step+'th frame was scored, then the area around the winner frame by frame.':''}`); }
-  else { updateUI(); status('Scoring stopped.'); }
-}
-$('#findBtn').onclick=findSharpest;
+
 
 /* ---------- effects ---------- */
 const MODES={
@@ -972,6 +957,25 @@ $('#well').addEventListener('pointerdown',e=>{ if(S.cmp==null||S.view!=='result'
 $('#well').addEventListener('pointermove',e=>{ if(cmpDrag) cmpMove(e); });
 for(const t of ['pointerup','pointercancel']) $('#well').addEventListener(t,()=>cmpDrag=false);
 
+/* ---------- sharpest: score every frame, show the five sharpest moments ---------- */
+async function findSharpest(){
+  const src=S.src; if(!src||S.busy) return; await navIdle(); S.busy=true; S.cancel=false; updateUI(); progress(0); $('#sharpBox').hidden=true;
+  try{
+    const list=toJudge(range()),k=640/Math.max(src.W,src.H),w=Math.round(src.W*k),h=Math.round(src.H*k),[c,x]=canvasOf(w,h,true); if(!S.sharp||S.sharp.length!==src.count) S.sharp=new Float32Array(src.count).fill(-1);
+    for(let n=0;n<list.length;n++){ await src.draw(list[n],x,w,h); S.sharp[list[n]]=lapVar(x.getImageData(0,0,w,h).data,w,h); if(n%30===0) drawSharp(); await step((n+1)/list.length,`Checking frame ${n+1} of ${list.length}`); }
+    const gap=Math.max(2,(S.outF-S.inF)/12),top=[]; for(const i of [...list].sort((a,b)=>S.sharp[b]-S.sharp[a])){ if(top.every(j=>Math.abs(i-j)>=gap)) top.push(i); if(top.length===5) break; }
+    drawSharp(); S.tops=top; const row=$('#sharpRow'); row.textContent='';
+    for(const [n,i] of top.entries()){ const B=document.createElement('button'),[q,qx]=canvasOf(200,Math.round(200*src.H/src.W)); await src.draw(i,qx,q.width,q.height); B.append(q,document.createTextNode(n?String(i+1):'Best')); B.setAttribute('aria-label',`Frame ${i+1}${n?'':', sharpest'}`); B.dataset.i=i; B.onclick=()=>{ if(!S.busy) pickSharp(i); }; row.append(B); }
+    await showSharp(top[0]); $('#sharpBox').hidden=false; S.busy=false; goTo(top[0]); status(`Sharpest frame: ${top[0]+1} of ${src.count}. Checked ${list.length.toLocaleString()} frames.`);
+  }catch(e){ fail(e,'The check'); }
+  finish(); if(!$('#sharpBox').hidden&&innerWidth<960) $('#sharpBox').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+async function showSharp(i){ const src=S.src,c=$('#sharpView'),k=Math.min(1,960/Math.max(src.W,src.H)); c.width=Math.round(src.W*k); c.height=Math.round(src.H*k); await src.draw(i,c.getContext('2d'),c.width,c.height); S.shown=i; sharpState(); }
+// the caption must stay true if the viewer is later moved to another frame
+function sharpState(){ if($('#sharpBox').hidden&&S.shown==null) return; const i=S.shown; $('#sharpCap').textContent=`Frame ${i+1}${S.tops[0]===i?' · sharpest':''}. `+(S.cur===i?'Tap Save this frame to keep it.':`The viewer is now on frame ${S.cur+1}. Tap a picture to pick it again.`); document.querySelectorAll('#sharpRow button').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.i===S.cur)); }
+async function pickSharp(i){ goTo(i); await navIdle(); await showSharp(i); }
+$('#findBtn').onclick=findSharpest;
+
 /* ---------- best shots ---------- */
 // Judges the marked range for sharpness and returns n sharp frames that look different and are spread out in time.
 const JUDGE=()=>S.src.exact||S.src.isSample?5000:300, toJudge=a=>spread(a,JUDGE());
@@ -995,7 +999,7 @@ async function bestShots(){
     $('#picksTitle').textContent=`${picks.length} best shots`; $('#picks').hidden=false; S.busy=false; goTo(best);
     status('Tap a shot to view it, then Save this frame. Or save the whole set.');
   }catch(e){ fail(e,'The search'); }
-  finish();
+  finish(); if(!$('#picks').hidden&&innerWidth<960) $('#picks').scrollIntoView({block:'start',behavior:'smooth'});
 }
 const CRC=new Uint32Array(256).map((_,n)=>{ for(let k=0;k<8;k++) n=n&1?0xEDB88320^(n>>>1):n>>>1; return n; });
 async function entry(name,blob){ let c=-1; for(const b of new Uint8Array(await blob.arrayBuffer())) c=CRC[(c^b)&255]^(c>>>8); return {name,blob,crc:~c>>>0,size:blob.size}; }
