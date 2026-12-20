@@ -145,6 +145,7 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:42px;padding:
 .sharprow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.sharprow button{display:grid;gap:3px;padding:4px;font-size:.8rem;font-weight:500;align-content:start;min-height:0}.sharprow canvas{width:100%;height:auto;border-radius:4px;display:block}.sharprow button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 /* on phones, progress follows you while the app works */
 @media(max-width:959px){.working .progress{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--panel);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -8px 24px rgba(3,12,28,.45)}.picks{scroll-margin-top:12px}}
+.opts.one{grid-template-columns:minmax(0,1fr)}
 </style></head><body>
 <div class="wrap">
   <header>
@@ -205,7 +206,7 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:42px;padding:
 
       <div class="picks" id="picks" hidden>
         <div class="pickhead"><h2 id="picksTitle">Best shots</h2></div>
-        <div class="row"><button id="picksSheetBtn" class="primary">Contact sheet of these</button><button id="saveZipBtn">Save all (ZIP)</button></div>
+        <div class="row"><button id="picksSheetBtn" class="primary">Contact sheet of these</button><button id="picksMergeBtn">Merge into one photo</button><button id="saveEachBtn">Save each photo</button><button id="saveZipBtn">Save as ZIP</button></div>
         <div class="pickgrid" id="pickGrid"></div>
       </div>
     </section>
@@ -224,6 +225,11 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:42px;padding:
           <label class="field" data-for="echo"><span>Subject detection</span>
             <select id="echoSens"><option value="1.6">Strict: less background picked up</option><option value="1" selected>Normal</option><option value="0.6">Loose: catches dim subjects</option></select></label>
 
+          <label class="field" data-for="merge"><span>How many bursts</span>
+            <select id="mergeN"><option>3</option><option selected>5</option><option>8</option><option>12</option><option>20</option></select></label>
+          <label class="field" data-for="merge"><span>Which frames</span>
+            <select id="mergeSrc"><option value="auto">Brightest bursts</option></select></label>
+
           <label class="field" data-for="slice"><span>Strips</span>
             <select id="sliceN"><option>5</option><option>8</option><option selected>12</option><option>20</option><option>40</option><option value="120">120, time-warp</option></select></label>
           <label class="field" data-for="slice"><span>Time runs</span>
@@ -236,12 +242,12 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:42px;padding:
 
           <label class="field" data-for="avg lighten comet darken"><span>Frames to blend</span>
             <select id="step"><option value="0">Automatic</option><option value="1">Every frame</option><option value="2">Every 2nd frame</option><option value="3">Every 3rd frame</option><option value="5">Every 5th frame</option><option value="10">Every 10th frame</option></select></label>
-          <label class="field" data-for="avg lighten comet darken median echo slice"><span>Image size</span>
+          <label class="field" data-for="avg lighten comet darken median echo slice merge"><span>Image size</span>
             <select id="size"><option value="0">Full quality</option><option value="1920">1920 px, faster</option></select></label>
           <label class="field" id="fpsField" hidden><span>Clip frame rate</span><select id="fps"></select></label>
         </div>
 
-        <label class="check" data-for="avg lighten comet darken median echo slice"><input type="checkbox" id="steady" checked><span><b>Steady handheld</b><small>Lines frames up before blending. Trims the edges a little.</small></span></label>
+        <label class="check" data-for="avg lighten comet darken median echo slice merge"><input type="checkbox" id="steady" checked><span><b>Steady handheld</b><small>Lines frames up before blending. Trims the edges a little.</small></span></label>
         <div class="count" id="stackCount"></div>
         <button id="stackBtn" class="primary big">Make it</button>
       </div>
@@ -309,8 +315,11 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:42px;padding:
         <p class="count" id="sheetCount"></p>
         <button id="sheetBtn" class="primary">Make contact sheet</button>
         <hr>
-        <label class="field"><span>Frames in the ZIP</span><select id="zipN"><option value="0">All frames</option><option value="30">30, evenly spaced</option><option value="60">60, evenly spaced</option><option value="150">150, evenly spaced</option></select></label>
-        <button id="zipBtn">Save frames as ZIP</button>
+        <div class="opts one">
+          <label class="field"><span>Frames to save</span><select id="zipN"><option value="b10">New: 10 best shots</option><option value="b20">New: 20 best shots</option><option value="0" selected>All frames</option><option value="30">30, evenly spaced</option><option value="60">60, evenly spaced</option><option value="150">150, evenly spaced</option></select></label>
+          <label class="field" id="zipHowField"><span>Save as</span><select id="zipHow"><option value="zip">One ZIP file</option><option value="each">Separate photos</option></select></label>
+        </div>
+        <button id="zipBtn">Save frames</button>
         <p class="count" id="zipCount"></p>
       </div>
     </aside>
@@ -450,7 +459,18 @@ function makeSunset(){
   return {name:'Sample clip · sunset time-lapse',base:'sunset',kind:'sunset',W,H,fps,count,isSample:true,
     async draw(i,ctx,w,h){ render(i); ctx.drawImage(sc,0,0,w,h); }};
 }
-const SAMPLE={street:makeSample,leap:makeLeap,sunset:makeSunset};
+function makeFireworks(){
+  const W=1280,H=720,fps=30,count=240,rnd=mulberry32(9),C=[[255,170,70],[255,90,80],[120,210,255],[255,220,140],[190,130,255],[130,255,170]];
+  const bg=document.createElement('canvas'); bg.width=W+80; bg.height=H+80; const b=bg.getContext('2d'); let g=b.createLinearGradient(0,0,0,H); g.addColorStop(0,'#05060f'); g.addColorStop(1,'#141327'); b.fillStyle=g; b.fillRect(0,0,W+80,H+80);
+  for(let x=0;x<W+80;){ const w=30+rnd()*70,h=40+rnd()*110; b.fillStyle='#06070c'; b.fillRect(x,H+40-h,w,h+40); for(let i=0;i<w*h/420;i++){ b.fillStyle=['#ffcf80','#ffe9c0','#8fb4ff'][Math.floor(rnd()*3)]; b.fillRect(x+4+rnd()*(w-9),H+46-h+rnd()*(h-12),3,4); } x+=w; }
+  const F=[[250,190],[900,150],[560,240],[1080,270],[390,120],[740,120],[160,290],[1010,110],[640,170]].map((p,i)=>({x:p[0],y:p[1],t:6+i*25,c:C[i%6],s:Array.from({length:70},()=>[rnd()*6.28,1.5+rnd()*3.6])}));
+  const sc=document.createElement('canvas'); sc.width=W; sc.height=H; const s=sc.getContext('2d');
+  function render(i){ s.setTransform(1,0,0,1,0,0); s.globalCompositeOperation='source-over'; s.translate(-40+6*Math.sin(i*.16)+2*Math.sin(i*.7),-40+5*Math.sin(i*.12+1)); s.drawImage(bg,0,0); s.globalCompositeOperation='lighter'; s.lineCap='round';
+    for(const f of F){ const d=i-f.t; if(d<-10||d>=34) continue; if(d<0){ s.strokeStyle='rgba(255,220,170,.8)'; s.lineWidth=2.5; s.beginPath(); s.moveTo(f.x+40,f.y+40-d*34+26); s.lineTo(f.x+40,f.y+40-d*34); s.stroke(); continue; }
+      const a=Math.pow(1-d/34,1.3),r=Math.pow(d/34,.55)*34; for(const [q,v] of f.s){ const at=k=>[f.x+40+Math.cos(q)*v*k,f.y+40+Math.sin(q)*v*k+.03*k*k]; const [x0,y0]=at(Math.max(0,r-5)),[x1,y1]=at(r); s.strokeStyle=`rgba(${f.c.join()},${a})`; s.lineWidth=2.6; s.beginPath(); s.moveTo(x0,y0); s.lineTo(x1,y1); s.stroke(); s.fillStyle=`rgba(255,250,235,${a})`; s.fillRect(x1-1.5,y1-1.5,3,3); } } }
+  return {name:'Sample clip · handheld fireworks',base:'fireworks',kind:'fireworks',W,H,fps,count,isSample:true,async draw(i,ctx,w,h){ render(i); ctx.drawImage(sc,0,0,w,h); }};
+}
+const SAMPLE={fireworks:makeFireworks,street:makeSample,leap:makeLeap,sunset:makeSunset};
 
 /* ---------- video source ---------- */
 const FPS_LIST=[23.976,24,25,29.97,30,48,50,59.94,60,120];
@@ -545,12 +565,13 @@ function updateUI(){
   $('#playhead').style.left=((S.cur+0.5)/src.count*100)+'%';
   const rb=$('#rangeBox'); rb.style.left=(S.inF/src.count*100)+'%'; rb.style.width=((S.outF-S.inF+1)/src.count*100)+'%';
   $('#rangeLbl').innerHTML=`From <b>${pad(S.inF+1,w)}</b> to <b>${pad(S.outF+1,w)}</b> · ${S.outF-S.inF+1} frames`;
-  const m=modeVal(),n=wanted().length,per=m==='best'?(n>JUDGE()?`Checks ${JUDGE().toLocaleString()} of ${n.toLocaleString()} frames, evenly spaced`:`Checks all ${n.toLocaleString()} frames`):m==='echo'?$('#echoN').value+' copies from '+n+' frames':m==='slice'?n+' strips':n+' frames blended';
-  $('#stackCount').textContent=per; { $('#nameHint').textContent=`Files save as ${fileBase()}…`+(outName()?' It is also the title on the contact sheet.':' Type a name to change it.'); mineOption(); const v=$('#sheetPick').value,m=v==='mine',k=m?S.picks.length:+$('#sheetN').value; $('#sheetN').disabled=S.busy||m; $('#sheetCount').textContent=m?`Uses the ${k} shots you found with Best shots`:v==='best'?`Looks for ${k} best shots just for this sheet`:`${k} frames, evenly spaced`; } { const z=zipList().length,a=S.outF-S.inF+1; $('#zipCount').textContent=`ZIP: ${z} full-size ${$('#fmt').value.toUpperCase()} frames`+(+$('#zipN').value===0&&a>z?` (the first ${z} of ${a})`:''); } $('#steady').disabled=S.busy;
+  const m=modeVal(),n=wanted().length,per=m==='best'?(n>JUDGE()?`Checks ${JUDGE().toLocaleString()} of ${n.toLocaleString()} frames, evenly spaced`:`Checks all ${n.toLocaleString()} frames`):m==='echo'?$('#echoN').value+' copies from '+n+' frames':m==='merge'?($('#mergeSrc').value==='mine'&&S.picks?`Merges your ${S.picks.length} best shots`:`Finds up to ${$('#mergeN').value} bursts in ${n.toLocaleString()} frames`):m==='slice'?n+' strips':n+' frames blended';
+  $('#stackCount').textContent=per; { $('#nameHint').textContent=`Files save as ${fileBase()}…`+(outName()?' It is also the title on the contact sheet.':' Type a name to change it.'); mineOption(); const v=$('#sheetPick').value,m=v==='mine',k=m?S.picks.length:+$('#sheetN').value; $('#sheetN').disabled=S.busy||m; $('#sheetCount').textContent=m?`Uses the ${k} shots you found with Best shots`:v==='best'?`Looks for ${k} best shots just for this sheet`:`${k} frames, evenly spaced`; } { const v=$('#zipN').value,l=zipList(),z=l?l.length:+v.slice(1),a=S.outF-S.inF+1,e=$('#zipHow').value==='each'; $('#zipBtn').textContent=e?`Save ${z} photos`:'Save ZIP'; $('#zipCount').textContent=(l?'':'Finds the best first. ')+`${z} full-size ${$('#fmt').value.toUpperCase()} ${e?'photos, saved one by one':'frames in one ZIP'}`+(v==='0'&&a>z?` (the first ${z} of ${a})`:'')+(e&&z>EACHMAX?`. Too many for separate photos: the limit is ${EACHMAX}.`:''); } $('#steady').disabled=S.busy;
+  $('#mergeN').disabled=S.busy||($('#mergeSrc').value==='mine'&&!!S.picks);
   document.querySelectorAll('.modes input').forEach(e=>e.disabled=S.busy);
   if(S.shown!=null&&S.tops) sharpState();
   document.querySelectorAll('#pickGrid button').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.i===S.cur));
-  for(const id of ['b10','b1','f1','f10','setIn','setOut','clearRange','findBtn','saveFrameBtn','stackBtn','saveResultBtn','sampleBtn','makeVideoBtn','saveVideoBtn','saveZipBtn','picksSheetBtn','sheetPick','play','sheetBtn','zipBtn','fx','fc','fs','crop','resetFin']) $('#'+id).disabled=S.busy;
+  for(const id of ['b10','b1','f1','f10','setIn','setOut','clearRange','findBtn','saveFrameBtn','stackBtn','saveResultBtn','sampleBtn','makeVideoBtn','saveVideoBtn','saveZipBtn','saveEachBtn','zipN','zipHow','picksSheetBtn','picksMergeBtn','mergeSrc','sheetPick','play','sheetBtn','zipBtn','fx','fc','fs','crop','resetFin']) $('#'+id).disabled=S.busy;
   $('#openBtn').style.pointerEvents=S.busy?'none':''; $('#openBtn').style.opacity=S.busy?.45:1;
   $('#fps').disabled=S.busy;
 }
@@ -609,7 +630,7 @@ async function useSource(src){
   if(S.playing){ stopPlay(); await S.playDone; }
   S.loadToken++;
   if(S.src && S.src.url) URL.revokeObjectURL(S.src.url); if(S.src && S.src.close) S.src.close();
-  S.src=src; S.cur=0; S.inF=0; S.outF=src.count-1; S.sharp=null; S.result=null; S.al=null; S.picks=null; S.cmp=null; $('#outName').value=''; $('#sharpBox').hidden=true; S.shown=S.tops=null; dropVideo(); $('#videoPanel').hidden=$('#picks').hidden=true;
+  S.src=src; S.cur=0; S.inF=0; S.outF=src.count-1; S.sharp=null; S.result=null; S.al=null; S.picks=null; S.cmp=null; $('#outName').value=''; $('#sharpBox').hidden=true; S.shown=S.tops=S.sheetSet=null; zipOptions(); dropVideo(); $('#videoPanel').hidden=$('#picks').hidden=true;
   $('#tabs').hidden=true; $('#resultPanel').hidden=true; setView('frame');
   frameCanvas.width=src.W; frameCanvas.height=src.H;
   $('#srcName').textContent=src.name;
@@ -647,7 +668,7 @@ $('#sampleBtn').addEventListener('click',async()=>{ await useSource(SAMPLE[MODES
 $('#fps').addEventListener('change',async e=>{
   const src=S.src; if(!src || !src.video) return;
   src.fps=+e.target.value; src.count=Math.max(1,Math.floor(src.video.duration*src.fps)); src.lastT=-1;
-  S.cur=Math.min(S.cur,src.count-1); S.inF=0; S.outF=src.count-1; S.sharp=null; S.al=null; S.picks=null; $('#picks').hidden=$('#sharpBox').hidden=true; S.loadToken++;
+  S.cur=Math.min(S.cur,src.count-1); S.inF=0; S.outF=src.count-1; S.sharp=null; S.al=null; S.picks=null; $('#picks').hidden=$('#sharpBox').hidden=true; S.shown=S.tops=S.sheetSet=null; zipOptions(); S.loadToken++;
   S.busy=true; updateUI(); await buildThumbs(); S.busy=false; updateUI(); goTo(S.cur);
 });
 let dragDepth=0;
@@ -697,6 +718,9 @@ const MODES={
   lighten:{name:'Light trails',sample:'street',go:'Make light trails',hint:'Keeps the brightest light at every point: cars, stars, fireworks, sparklers.',
     video:'The light trails draw themselves across the picture.',
     pic:'<path d="M0 36Q30 30 60 6" stroke="#ffd27a" stroke-width="3" fill="none"/><path d="M0 28Q26 24 46 0" stroke="#ff5a44" stroke-width="3" fill="none"/>'},
+  merge:{name:'Fireworks',sample:'fireworks',go:'Merge the bursts',hint:'Picks separate bright moments and puts them in one sky, so one clip looks like a whole show. Also good for lightning and light painting.',
+    video:'The clip plays and each burst stays in the sky until the sky is full.',
+    pic:[[16,14,'#ff8a5c',8],[42,11,'#8fe3f0',7],[31,25,'#ffd27a',6]].map(([x,y,c,r])=>`<g stroke="${c}" stroke-width="1.6" stroke-linecap="round">${Array.from({length:10},(_,i)=>{const a=i*.628;return `<path d="M${(x+Math.cos(a)*r*.4).toFixed(1)} ${(y+Math.sin(a)*r*.4).toFixed(1)}L${(x+Math.cos(a)*r).toFixed(1)} ${(y+Math.sin(a)*r).toFixed(1)}"/>`}).join('')}</g>`).join('')+'<path d="M0 36h8v-3h9v3h12v-4h10v4h21v4H0z" fill="#2c3a56"/>'},
   comet:{name:'Comet trails',sample:'street',go:'Make comet trails',hint:'Light trails that fade out behind the moving light, so you can see which way it went.',
     video:'Lights move through the picture with a fading tail behind them.',
     pic:'<defs><linearGradient id="cg"><stop stop-color="#ffd27a" stop-opacity="0"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs><path d="M2 33Q30 30 50 10" stroke="url(#cg)" stroke-width="4"/><circle cx="50" cy="10" r="4" fill="#fff3cf"/>'},
@@ -848,7 +872,7 @@ class Comet{ constructor(n,count){ this.a=new Float32Array(n*3); this.k=Math.pow
 class Darken{ constructor(n){ this.a=new Uint8ClampedArray(n*4).fill(255); this.n=0; }
   add(d){ const a=this.a; for(let q=0;q<a.length;q++) if(d[q]<a[q]) a[q]=d[q]; this.n++; }
   out(o){ o.set(this.a); } }
-const BLEND={avg:Average,lighten:Lighten,comet:Comet,darken:Darken};
+const BLEND={merge:Lighten,avg:Average,lighten:Lighten,comet:Comet,darken:Darken};
 function median(a,n){ let lo=0,hi=n-1; const k=n>>1; while(lo<hi){ const pv=a[(lo+hi)>>1]; let i=lo,j=hi; while(i<=j){ while(a[i]<pv) i++; while(a[j]>pv) j--; if(i<=j){ const t=a[i]; a[i]=a[j]; a[j]=t; i++; j--; } } if(k<=j) hi=j; else if(k>=i) lo=i; else break; } return a[k]; }
 const PHONE=matchMedia('(pointer:coarse)').matches;
 async function cleanPlate(R,frames,lo,hi,text){
@@ -904,22 +928,36 @@ async function echoPlan(R,frames,count,lo,hi){
 }
 const ghost=(k,n)=>$('#echoLook').value==='ghost'?.22+.78*k/Math.max(1,n-1):1;
 
+/* ---------- fireworks: choose bursts that each add new light to the sky ---------- */
+async function pickBursts(N,hi){
+  const src=S.src,list=toJudge(range()),gw=48,gh=Math.max(4,Math.round(48*src.H/src.W)),G=gw*gh,[c,x]=canvasOf(gw*8,gh*8,true),L=[];
+  for(let n=0;n<list.length;n++){ await src.draw(list[n],x,gw*8,gh*8); const d=x.getImageData(0,0,gw*8,gh*8).data,m=new Float32Array(G); for(let y=0,q=0;y<gh*8;y++) for(let X=0;X<gw*8;X++,q+=4) m[(y>>3)*gw+(X>>3)]+=LIN[Math.max(d[q],d[q+1],d[q+2])]/64; for(let j=0;j<G;j++) m[j]=Math.sqrt(m[j]); L.push(m); await step(hi*(n+1)/list.length,`Looking for bursts… ${n+1} of ${list.length}`); }
+  // what is always there (buildings, street lights) doesn't count as a burst
+  const cur=new Float32Array(G),col=new Float32Array(L.length); for(let j=0;j<G;j++){ for(let n=0;n<L.length;n++) col[n]=L[n][j]; cur[j]=Float32Array.from(col).sort()[Math.floor(L.length*.5)]*1.15+6; }
+  const pick=[],gap=Math.max(2,src.fps*.3); let first=0;
+  while(pick.length<N){ let b=-1,bv=0; for(let n=0;n<L.length;n++){ if(pick.some(p=>Math.abs(list[p]-list[n])<gap)) continue; let v=0; const m=L[n]; for(let j=0;j<G;j++) if(m[j]>cur[j]) v+=m[j]-cur[j]; if(v>bv){ bv=v; b=n; } } if(!first) first=bv; if(b<0||bv<first*.06) break; pick.push(b); const m=L[b]; for(let j=0;j<G;j++) if(m[j]>cur[j]) cur[j]=m[j]; }
+  if(!pick.length) throw say('No bright bursts stand out in this range. Try Light trails instead.');
+  return pick.map(n=>list[n]).sort((a,b)=>a-b);
+}
+
 /* ---------- making the still ---------- */
 function wanted(){ // which frames the current effect reads
   const m=modeVal(),a=[]; for(let i=S.inF;i<=S.outF;i++) a.push(i);
-  if(BLEND[m]){ const st=+$('#step').value||Math.max(1,Math.ceil(a.length/(m==='avg'?150:400))); return a.filter((_,k)=>k%st===0); }
+  if(m==='merge') return $('#mergeSrc').value==='mine'&&S.picks?S.picks:a; if(BLEND[m]){ const st=+$('#step').value||Math.max(1,Math.ceil(a.length/(m==='avg'?150:400))); return a.filter((_,k)=>k%st===0); }
   if(m==='median') return spread(a,15); if(m==='echo') return spread(a,75); if(m==='slice') return spread(a,+$('#sliceN').value); return a;
 }
 function stillSize(v){ const cap=+$('#size').value,k=cap?Math.min(1,cap/Math.max(v.w,v.h)):1; return [Math.max(2,Math.round(v.w*k)),Math.max(2,Math.round(v.h*k))]; }
 let shownAt=0; function show(paint,force){ const t=performance.now(); if(!force&&t-shownAt<350) return; paint(); shownAt=performance.now(); }
 async function make(){
   const src=S.src; if(!src||S.busy) return; const mode=modeVal(); if(mode==='best') return bestShots();
-  const want=wanted(); if(want.length<2){ status('Set a range with at least two frames first.'); return; }
-  await navIdle(); S.busy=true; S.cancel=false; S.result=null; dropVideo(); $('#resultPanel').hidden=$('#videoPanel').hidden=$('#picks').hidden=true; compare(null); updateUI(); progress(0);
+  let want=wanted(); if(want.length<2){ status('Set a range with at least two frames first.'); return; }
+  await navIdle(); S.busy=true; S.cancel=false; S.result=null; dropVideo(); $('#resultPanel').hidden=$('#videoPanel').hidden=true; $('#picks').hidden=!S.picks; compare(null); updateUI(); progress(0);
   if(innerWidth<960) $('#well').scrollIntoView({block:'start',behavior:'smooth'});
   try{
-    const sp=$('#steady').checked?.4:0, prep=await prepare(want,0,sp), v=prep.crop,[w,h]=stillSize(v),R=renderer(prep,v,w,h),F=prep.frames,n=F.length,[c,x]=canvasOf(w,h,true);
-    resultCanvas.width=w; resultCanvas.height=h; rctx.fillStyle='#000'; rctx.fillRect(0,0,w,h); $('#tabs').hidden=false; S.result={mode}; setView('result'); let note='';
+    let p0=0,note0=''; if(mode==='merge'){ if($('#mergeSrc').value!=='mine'||!S.picks){ p0=.6; want=await pickBursts(+$('#mergeN').value,p0); } }
+    const mid0=(S.inF+S.outF)>>1,burst=want,sp=$('#steady').checked?p0+(1-p0)*.4:p0; let prep; try{ prep=await prepare(mode==='merge'?[...new Set([...want,mid0])].sort((a,b)=>a-b):want,p0,sp); if(mode==='merge') prep.frames=prep.frames.filter(i=>burst.includes(i)); }catch(e){ if(mode!=='merge'||!e.friendly) throw e; note0=' This clip was too dark to steady, so the frames were merged as they are.'; prep={frames:want,M:()=>ID,crop:{x:0,y:0,w:src.W,h:src.H},shake:0,dropped:0}; }
+    const v=prep.crop,[w,h]=stillSize(v),R=renderer(prep,v,w,h),F=prep.frames,n=F.length,[c,x]=canvasOf(w,h,true);
+    resultCanvas.width=w; resultCanvas.height=h; rctx.fillStyle='#000'; rctx.fillRect(0,0,w,h); $('#tabs').hidden=false; S.result={mode}; setView('result'); let note=note0;
     if(BLEND[mode]){
       const A=new BLEND[mode](w*h,n),im=new ImageData(w,h);
       for(let k=0;k<n;k++){ await R.draw(F[k],x); A.add(x.getImageData(0,0,w,h).data); show(()=>{ A.out(im.data); rctx.putImageData(im,0,0); },k===n-1); await step(sp+(1-sp)*(k+1)/n,`Blending frame ${k+1} of ${n}`); }
@@ -936,9 +974,9 @@ async function make(){
           for(let y=0,j=0,q=0;y<h;y++) for(let X=0;X<w;X++,j+=3,q+=4){ const g=W[H?X:y]; if(g){ acc[j]+=d[q]*g; acc[j+1]+=d[q+1]*g; acc[j+2]+=d[q+2]*g; } }
           show(()=>{ for(let j=0,q=0;j<acc.length;j+=3,q+=4){ im.data[q]=acc[j]; im.data[q+1]=acc[j+1]; im.data[q+2]=acc[j+2]; im.data[q+3]=255; } rctx.putImageData(im,0,0); },k===n-1); await step(sp+(1-sp)*(k+1)/n,`Melting strip ${k+1} of ${n}`); } }
     }
-    const mid=prep.M((S.inF+S.outF)>>1)?(S.inF+S.outF)>>1:F[n>>1]; beforeCanvas.width=w; beforeCanvas.height=h; await R.draw(S.al&&$('#steady').checked?S.al.ref:mid,bctx);
-    const used=S.result.used||n,unit=mode==='echo'?'copies':mode==='slice'?'strips':'frames',name=MODES[mode].name;
-    Object.assign(S.result,{name,w,h,base:rctx.getImageData(0,0,w,h),a:S.inF,b:S.outF,opts:optKey()});
+    const mid=prep.M((S.inF+S.outF)>>1)?(S.inF+S.outF)>>1:F[n>>1]; beforeCanvas.width=w; beforeCanvas.height=h; await R.draw(mode==='merge'?F[0]:S.al&&$('#steady').checked?S.al.ref:mid,bctx);
+    const used=S.result.used||n,unit=mode==='echo'?'copies':mode==='slice'?'strips':mode==='merge'?(n===1?'burst':'bursts'):'frames',name=MODES[mode].name;
+    Object.assign(S.result,{set:F,loose:!!note0,name,w,h,base:rctx.getImageData(0,0,w,h),a:S.inF,b:S.outF,opts:optKey()});
     $('#resultMeta').textContent=`${name} · ${used} ${unit} · ${w}×${h}`; $('#resultPanel').hidden=$('#videoPanel').hidden=false; $('#videoHint').textContent=MODES[mode].video; resetFinish(); compare(.5);
     status(`Done. ${name} from ${used} ${unit}.${prep.shake?' Steadied up to '+Math.round(prep.shake)+' px of camera shake.':''}${prep.dropped?' Left out '+prep.dropped+' frames that would not line up.':''}${note}`);
   }catch(e){ S.result=null; $('#tabs').hidden=true; setView('frame'); fail(e,'The effect'); }
@@ -964,7 +1002,7 @@ async function findSharpest(){
     const list=toJudge(range()),k=640/Math.max(src.W,src.H),w=Math.round(src.W*k),h=Math.round(src.H*k),[c,x]=canvasOf(w,h,true); if(!S.sharp||S.sharp.length!==src.count) S.sharp=new Float32Array(src.count).fill(-1);
     for(let n=0;n<list.length;n++){ await src.draw(list[n],x,w,h); S.sharp[list[n]]=lapVar(x.getImageData(0,0,w,h).data,w,h); if(n%30===0) drawSharp(); await step((n+1)/list.length,`Checking frame ${n+1} of ${list.length}`); }
     const gap=Math.max(2,(S.outF-S.inF)/12),top=[]; for(const i of [...list].sort((a,b)=>S.sharp[b]-S.sharp[a])){ if(top.every(j=>Math.abs(i-j)>=gap)) top.push(i); if(top.length===5) break; }
-    drawSharp(); S.tops=top; const row=$('#sharpRow'); row.textContent='';
+    drawSharp(); S.tops=top; zipOptions(); const row=$('#sharpRow'); row.textContent='';
     for(const [n,i] of top.entries()){ const B=document.createElement('button'),[q,qx]=canvasOf(200,Math.round(200*src.H/src.W)); await src.draw(i,qx,q.width,q.height); B.append(q,document.createTextNode(n?String(i+1):'Best')); B.setAttribute('aria-label',`Frame ${i+1}${n?'':', sharpest'}`); B.dataset.i=i; B.onclick=()=>{ if(!S.busy) pickSharp(i); }; row.append(B); }
     await showSharp(top[0]); $('#sharpBox').hidden=false; S.busy=false; goTo(top[0]); status(`Sharpest frame: ${top[0]+1} of ${src.count}. Checked ${list.length.toLocaleString()} frames.`);
   }catch(e){ fail(e,'The check'); }
@@ -983,18 +1021,18 @@ async function pickBest(N,hi){
   const src=S.src,k=640/Math.max(src.W,src.H),w=Math.round(src.W*k),h=Math.round(src.H*k),[c,x]=canvasOf(w,h,true),[tc,tx]=canvasOf(16,9,true),all=range();
   if(all.length<2) throw say('Set a range with at least two frames first.');
   const list=toJudge(all),Q=[]; if(!S.sharp||S.sharp.length!==src.count) S.sharp=new Float32Array(src.count).fill(-1);
-  const look=async i=>{ await src.draw(i,x,w,h); const s=lapVar(x.getImageData(0,0,w,h).data,w,h); S.sharp[i]=s; tx.drawImage(c,0,0,16,9); const d=tx.getImageData(0,0,16,9).data,g=new Float32Array(432); let m=0; for(let j=0,q=0;j<432;j+=3,q+=4){ g[j]=d[q]; g[j+1]=d[q+1]; g[j+2]=d[q+2]; m+=d[q+1]/144; } return {i,s:m<10||m>247?0:s,g}; };
+  const look=async i=>{ await src.draw(i,x,w,h); const s=lapVar(x.getImageData(0,0,w,h).data,w,h); S.sharp[i]=s; tx.drawImage(c,0,0,16,9); const d=tx.getImageData(0,0,16,9).data,g=new Float32Array(432); let m=0; for(let j=0,q=0;j<432;j+=3,q+=4){ g[j]=d[q]; g[j+1]=d[q+1]; g[j+2]=d[q+2]; m+=d[q+1]/144; } return {i,s:m>250?0:s+1e-6,g}; };
   for(let n=0;n<list.length;n++){ Q.push(await look(list[n])); if(n%6===0) drawSharp(); await step(hi*(n+1)/list.length,`Judging frame ${n+1} of ${list.length}`); }
   const top=Math.max(...Q.map(q=>q.s))||1,gap=(S.outF-S.inF)/(N*1.6),pick=[];
   const ds=(a,b)=>{ let s=0; for(let j=0;j<432;j++) s+=Math.abs(a.g[j]-b.g[j]); return s/432; };
   const far=Q.map(a=>ds(a,Q[0])).sort((a,b)=>a-b)[Math.floor(Q.length*.8)]||1, near=Q.map(()=>[1,1]);
   while(pick.length<Math.min(N,Q.length)){ let b=-1,bv=0; Q.forEach((q,n)=>{ if(pick.includes(q)) return; const [t,d]=near[n],v=q.s/top*t*t*(.3+.7*d); if(v>bv){ bv=v; b=n; } }); if(b<0) break; const p=Q[b]; pick.push(p); Q.forEach((q,n)=>{ near[n]=[Math.min(near[n][0],Math.abs(p.i-q.i)/gap),Math.min(near[n][1],ds(p,q)/far)]; }); }
-  drawSharp(); return {best:pick[0].i,picks:pick.map(p=>p.i).sort((a,b)=>a-b)};
+  drawSharp(); if(!pick.length) throw say('No usable frames here: the whole range looks blank.'); return {best:pick[0].i,picks:pick.map(p=>p.i).sort((a,b)=>a-b)};
 }
 async function bestShots(){
   const src=S.src,N=+$('#bestN').value; await navIdle(); S.busy=true; S.cancel=false; updateUI(); progress(0); S.result=null; S.cmp=null; dropVideo(); $('#picks').hidden=$('#tabs').hidden=$('#resultPanel').hidden=$('#videoPanel').hidden=true; setView('frame');
   try{
-    const {best,picks}=await pickBest(N,1); S.picks=picks; S.pickBest=best; $('#sheetPick').value='best'; mineOption(true); const G=$('#pickGrid'); G.textContent='';
+    const {best,picks}=await pickBest(N,1); S.picks=picks; S.pickBest=best; $('#sheetPick').value='best'; mineOption(true); zipOptions('mine'); const G=$('#pickGrid'); G.textContent='';
     for(const i of picks){ const B=document.createElement('button'),[q,qx]=canvasOf(Math.round(320*Math.min(1,src.W/src.H)),Math.round(320*Math.min(1,src.W/src.H)*src.H/src.W)); await src.draw(i,qx,q.width,q.height); B.append(q,document.createTextNode(`Frame ${i+1}${i===best?' · sharpest':''}`)); B.dataset.i=i; B.onclick=()=>goTo(i); G.append(B); }
     $('#picksTitle').textContent=`${picks.length} best shots`; $('#picks').hidden=false; S.busy=false; goTo(best);
     status('Tap a shot to view it, then Save this frame. Or save the whole set.');
@@ -1008,9 +1046,6 @@ function zip(files){ const parts=[],dir=[],enc=new TextEncoder(),now=new Date(),
     const hd=(sig,ex)=>{ const v=new DataView(new ArrayBuffer(ex?46:30)); let p=0; const u2=x=>{v.setUint16(p,x,true);p+=2},u4=x=>{v.setUint32(p,x,true);p+=4}; u4(sig); if(ex)u2(20); u2(20);u2(0x800);u2(0);u2(Tm);u2(D);u4(c);u4(L);u4(L);u2(nm.length);u2(0); if(ex){u2(0);u2(0);u2(0);u4(0);u4(off);} return v.buffer; };
     dir.push(hd(0x02014b50,1),nm); ds+=46+nm.length; parts.push(hd(0x04034b50,0),nm,f.blob); off+=30+nm.length+L; }
   const v=new DataView(new ArrayBuffer(22)); v.setUint32(0,0x06054b50,true); v.setUint16(8,files.length,true); v.setUint16(10,files.length,true); v.setUint32(12,ds,true); v.setUint32(16,off,true); return new Blob([...parts,...dir,v.buffer],{type:'application/zip'}); }
-$('#saveZipBtn').onclick=async()=>{ if(S.busy||!S.picks) return; await navIdle(); S.busy=true; S.cancel=false; updateUI(); let z=null; const n=S.picks.length;
-  try{ const [c,x]=canvasOf(S.src.W,S.src.H),out=[],ext=$('#fmt').value; for(let k=0;k<n;k++){ await S.src.draw(S.picks[k],x,c.width,c.height); out.push(await entry(`${fileBase()}_frame${S.picks[k]+1}.${ext}`,await encode(c))); await step((k+1)/n,`Packing shot ${k+1} of ${n}`); } z=zip(out); status('Set ready to save.'); }catch(e){ fail(e,'Packing'); }
-  finish(); if(z) saveBlob(z,`${fileBase()}_best${n}.zip`); };
 
 /* ---------- video ---------- */
 const MUX='./lib/mp4-muxer.js';
@@ -1027,7 +1062,7 @@ async function makeVideo(){
     status('Getting the video writer ready…'); await loadMuxer();
     const len=+$('#vLen').value,main=len*fps,hold=fps,sh=$('#vShape').value; let W,H;
     const idx=Array.from({length:main},(_,k)=>Math.round(S.inF+(S.outF-S.inF)*k/(main-1)));
-    const still=wanted(),prep=await prepare([...new Set([...idx,...still])].sort((a,b)=>a-b),0,.3),near=i=>prep.frames.reduce((a,b)=>Math.abs(b-i)<Math.abs(a-i)?b:a),use=idx.map(near);
+    const still=mode==='merge'?res.set:wanted(),prep=res.loose?{frames:[...new Set([...idx,...still])].sort((a,b)=>a-b),M:()=>ID,crop:{x:0,y:0,w:src.W,h:src.H}}:await prepare([...new Set([...idx,...still])].sort((a,b)=>a-b),0,.3),near=i=>prep.frames.reduce((a,b)=>Math.abs(b-i)<Math.abs(a-i)?b:a),use=idx.map(near);
     const v0=prep.crop,ar=v0.w/v0.h,ev=n=>Math.max(2,2*Math.round(n/2));
     if(sh==='orig'){ const k=Math.min(1,1920/Math.max(v0.w,v0.h)); W=ev(v0.w*k); H=ev(v0.h*k); } else [W,H]={'9:16':[1080,1920],'4:5':[1080,1350],'1:1':[1080,1080],'16:9':[1920,1080]}[sh];
     let v=v0,w=W,h=H,ox=0,oy=0;
@@ -1041,7 +1076,10 @@ async function makeVideo(){
     let t=0; const emit=async()=>{ if(err) throw err; backdrop(pc); out.drawImage(pc,ox,oy); if(FIN.x||FIN.c||FIN.s) out.putImageData(applyFinish(out.getImageData(0,0,W,H)),0,0); const f=new VideoFrame(oc,{timestamp:Math.round(t*1e6/fps),duration:Math.round(1e6/fps)}); enc.encode(f,{keyFrame:t%60===0}); f.close(); t++; while(enc.encodeQueueSize>6) await sleep(4); };
     const prog=k=>step(.5+.48*(k+1)/main,`Filming ${k+1} of ${main}`),view=()=>show(()=>rctx.drawImage(oc,0,0));
     const im=new ImageData(w,h); let last=-1;
-    if(BLEND[mode]){ const extra=still.filter(i=>prep.M(i)),A=new BLEND[mode](w*h,new Set([...use,...extra]).size); let e=0;
+    if(mode==='merge'){ const A=new Lighten(w*h); let e=0; const add=async()=>{ if(prep.M(still[e])){ await R.draw(still[e],x); A.add(x.getImageData(0,0,w,h).data); last=-1; } e++; };
+      for(let k=0;k<main;k++){ const i=use[k]; while(e<still.length&&still[e]<=i) await add(); if(i!==last){ await R.draw(i,x); last=i; const d=x.getImageData(0,0,w,h).data,o=im.data; A.out(o); for(let q=0;q<o.length;q++) if(d[q]>o[q]) o[q]=d[q]; for(let q=3;q<o.length;q+=4) o[q]=255; px.putImageData(im,0,0); } await emit(); view(); await prog(k); }
+      while(e<still.length) await add(); A.out(im.data); px.putImageData(im,0,0); }
+    else if(BLEND[mode]){ const extra=still.filter(i=>prep.M(i)),A=new BLEND[mode](w*h,new Set([...use,...extra]).size); let e=0;
       for(let k=0;k<main;k++){ const i=use[k]; let dirty=false; const add=async j=>{ await R.draw(j,x); A.add(x.getImageData(0,0,w,h).data); dirty=true; }; if(mode!=='avg') while(e<extra.length&&extra[e]<i){ if(extra[e]>last) await add(extra[e]); e++; } if(i!==last) await add(i); last=i; if(dirty){ A.out(im.data); px.putImageData(im,0,0); } await emit(); view(); await prog(k); } }
     else if(mode==='median'){ const cp=await cleanPlate(R,spread(prep.frames,15),.3,.5,'Finding the empty place…'),[cc,cx]=canvasOf(w,h); cx.putImageData(cp,0,0); const [mc,mk]=canvasOf(w,h);
       for(let k=0;k<main;k++){ if(use[k]!==last){ await R.draw(use[k],x); last=use[k]; } px.drawImage(c,0,0); const p=clamp((k/main-.28)/.6,0,1),e=p*p*(3-2*p); if(p>0){ const soft=w*.12,X=-soft+e*(w+2*soft); mk.globalCompositeOperation='source-over'; mk.clearRect(0,0,w,h); mk.drawImage(cc,0,0); mk.globalCompositeOperation='destination-in'; const g=mk.createLinearGradient(X-soft,0,X,0); g.addColorStop(0,'#000'); g.addColorStop(1,'transparent'); mk.fillStyle=g; mk.fillRect(0,0,w,h); px.drawImage(mc,0,0); if(p<1){ const l=px.createLinearGradient(X-soft*.8,0,X,0); l.addColorStop(0,'rgba(255,255,255,0)'); l.addColorStop(.5,'rgba(255,255,255,.35)'); l.addColorStop(1,'rgba(255,255,255,0)'); px.fillStyle=l; px.fillRect(0,0,w,h); } } await emit(); view(); await prog(k); } }
@@ -1113,13 +1151,28 @@ $('#sheetBtn').onclick=async()=>{ const src=S.src; if(!src||S.busy) return; awai
     if(big){ const bw=hs*cw+(hs-1)*G,bh=hs*ch+(hs-1)*(G+L); let im,r; if(done){ im=resultCanvas; const a=+$('#crop').value; r=a?cropRect(im.width,im.height,a):{x:0,y:0,w:im.width,h:im.height}; } else { const [t,tx]=canvasOf(src.W,src.H); await src.draw(best,tx,src.W,src.H); im=t; r={x:0,y:0,w:src.W,h:src.H}; }
       const k=Math.min(bw/r.w,bh/r.h),W=r.w*k,H=r.h*k,X=P+(bw-W)/2,Y=top+(bh-H)/2; x.fillStyle='#06162E'; x.fillRect(P,top,bw,bh); x.drawImage(im,r.x,r.y,r.w,r.h,X,Y,W,H); x.strokeStyle='#F6C744'; x.lineWidth=6; x.strokeRect(P+3,top+3,bw-6,bh-6); x.fillStyle='#F6C744'; x.font=mono(20); x.fillText(done?done.name:'Sharpest frame · '+pad(best+1,wd),P,top+bh+6,bw); }
     const [t,tx]=canvasOf(cw,ch),fs=Math.max(13,Math.min(20,cw/15)),p0=mine?0:useBest||big?.7:0; for(let k=0;k<n;k++){ const X=P+slots[k][1]*(cw+G),Y=top+slots[k][0]*(ch+L+G); await src.draw(f[k],tx,cw,ch); x.drawImage(t,X,Y); x.font=mono(fs); x.fillStyle='#F6C744'; x.fillText(pad(f[k]+1,wd)+(useBest&&f[k]===best?' ★':''),X,Y+ch+7); if(cw>210){ x.fillStyle='#A3BAD6'; x.textAlign='right'; x.fillText(timecode(f[k]),X+cw,Y+ch+7); x.textAlign='left'; } await step(p0+(1-p0)*(k+1)/n,`Placing frame ${k+1} of ${n}`); }
+    S.sheetSet=[...new Set([...f,...(big&&!done?[best]:[])])].sort((a,b)=>a-b); zipOptions('sheet');
     blob=await encode(c); status(`Contact sheet ready: ${mine?'your '+S.picks.length:n} ${useBest?'best shots':'frames'}${big?(done?', with your '+done.name.toLowerCase()+' on top':', with the sharpest frame on top'):''}. ${c.width}×${c.height}.`); }catch(e){ fail(e,'The contact sheet'); }
   finish(); if(blob) saveBlob(blob,`${fileBase()}_contactsheet.${$('#fmt').value}`); };
-const ZIPMAX=1500, zipList=()=>{ const n=+$('#zipN').value,f=range(); return n?spread(f,n):f.slice(0,ZIPMAX); };
-$('#zipBtn').onclick=async()=>{ const src=S.src; if(!src||S.busy) return; await navIdle(); const f=zipList(),n=f.length,wd=String(src.count).length; S.busy=true; S.cancel=false; updateUI(); progress(0); let z=null;
-  try{ const [c,x]=canvasOf(src.W,src.H),out=[]; let size=0; for(let k=0;k<n;k++){ await src.draw(f[k],x,src.W,src.H); const b=await encode(c); size+=b.size; if(size>3.5e9) throw say('That is over 3.5 GB. Choose JPEG or fewer frames.'); out.push(await entry(`${fileBase()}_frame${pad(f[k]+1,wd)}.${$('#fmt').value}`,b)); await step((k+1)/n,`Saving frame ${k+1} of ${n} · ${(size/1e6).toFixed(0)} MB`); }
-    z=zip(out); status(`ZIP ready: ${n} frames, ${(z.size/1e6).toFixed(0)} MB.`); }catch(e){ fail(e,'The ZIP'); }
-  finish(); if(z) saveBlob(z,`${fileBase()}_frames.zip`); };
+const ZIPMAX=1500, EACHMAX=60, same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,k)=>v===b[k]);
+// Adds "my best shots", "my sharpest" and "my contact sheet" to the list once they exist.
+function zipOptions(select){ const el=$('#zipN'),was=select||el.value,own=[['mine',S.picks,n=>`My ${n} best shots`],['sheet',same(S.sheetSet,S.picks)?null:S.sheetSet,n=>`The ${n} frames on my contact sheet`],['tops',S.tops,n=>`My ${n} sharpest frames`]];
+  el.querySelectorAll('[data-own]').forEach(o=>o.remove()); for(const [v,set,name] of own.reverse()) if(set){ const o=document.createElement('option'); o.value=v; o.dataset.own=1; o.textContent=name(set.length); el.prepend(o); }
+  { const m=$('#mergeSrc'); let o=m.querySelector('[value=mine]'); if(S.picks){ if(!o){ o=document.createElement('option'); o.value='mine'; m.append(o); } o.textContent=`My ${S.picks.length} best shots`; } else if(o){ o.remove(); m.value='auto'; } }
+  el.value=was==='sheet'&&same(S.sheetSet,S.picks)?'mine':was; if(!el.value) el.value='0'; }
+const zipList=()=>{ const v=$('#zipN').value,f=range(); if(v==='mine'&&S.picks) return S.picks; if(v==='sheet'&&S.sheetSet) return S.sheetSet; if(v==='tops'&&S.tops) return [...S.tops].sort((a,b)=>a-b); const n=+v; return v[0]==='b'?null:n?spread(f,n):f.slice(0,ZIPMAX); };
+// get: a function that returns the frames to save; each: separate photos instead of one ZIP
+async function exportFrames(get,each,tail){ const src=S.src; if(!src||S.busy) return; await navIdle(); S.busy=true; S.cancel=false; updateUI(); progress(0); let z=null; const wd=String(src.count).length,ext=$('#fmt').value;
+  try{ const f=await get(),n=f.length,p0=S.pre||0; S.pre=0; if(each&&n>EACHMAX) throw say(`That is ${n} photos. Choose One ZIP file for more than ${EACHMAX}.`); const [c,x]=canvasOf(src.W,src.H),out=[]; let size=0;
+    for(let k=0;k<n;k++){ await src.draw(f[k],x,src.W,src.H); const b=await encode(c),name=`${fileBase()}_frame${pad(f[k]+1,wd)}.${ext}`; size+=b.size; if(each){ await saveBlob(b,name); await sleep(350); } else { if(size>3.5e9) throw say('That is over 3.5 GB. Choose JPEG or fewer frames.'); out.push(await entry(name,b)); } await step(p0+(1-p0)*(k+1)/n,`Saving frame ${k+1} of ${n} · ${(size/1e6).toFixed(0)} MB`); }
+    if(!each) z=zip(out); status(each?`Saved ${n} separate photos, ${(size/1e6).toFixed(0)} MB. If only one arrived, allow multiple downloads and try again.`:`ZIP ready: ${n} frames, ${(z.size/1e6).toFixed(0)} MB.`); }catch(e){ fail(e,'Saving'); }
+  finish(); if(z) saveBlob(z,`${fileBase()}_${tail}.zip`); }
+$('#picksMergeBtn').onclick=async()=>{ if(S.busy||!S.picks) return; $('#m-merge').checked=true; syncMode(); $('#mergeSrc').value='mine'; updateUI(); make(); };
+const eachOn=()=>$('#zipHow').value==='each';
+$('#zipBtn').onclick=()=>{ const v=$('#zipN').value; exportFrames(async()=>{ if(v[0]!=='b') return zipList(); const r=await pickBest(+v.slice(1),.6); S.pre=.6; return r.picks; },eachOn(),v==='mine'||v[0]==='b'?'best':v==='sheet'?'sheet_frames':v==='tops'?'sharpest':'frames'); };
+$('#saveZipBtn').onclick=()=>S.picks&&exportFrames(()=>S.picks,false,'best'+S.picks.length);
+$('#saveEachBtn').onclick=()=>S.picks&&exportFrames(()=>S.picks,true);
+if(window.claude){ $('#zipHowField').hidden=$('#saveEachBtn').hidden=true; } // Claude asks before every file, so separate photos only work in the app
 
 /* ---------- play ---------- */
 function playIcon(){ $('#playIco').setAttribute('d',S.playing?'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z':'M7 5v14l11-7z'); $('#play').setAttribute('aria-label',S.playing?'Pause':'Play'); }
@@ -1141,7 +1194,7 @@ let modeQ=0; async function modeChanged(){ syncMode(); const q=++modeQ; while(S.
 document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',modeChanged));
 function syncFit(){ $('#posField').hidden=$('#vFit').value!=='fill'||$('#vShape').value==='orig'; }
 $('#vFit').addEventListener('change',syncFit); $('#vShape').addEventListener('change',syncFit);
-for(const i of ['step','sliceN','echoN','bestN','zipN','fmt','sheetN','sheetPick','sheetBig']) $('#'+i).addEventListener('change',updateUI);
+for(const i of ['step','sliceN','echoN','bestN','zipN','zipHow','mergeN','mergeSrc','fmt','sheetN','sheetPick','sheetBig']) $('#'+i).addEventListener('change',updateUI);
 $('#outName').addEventListener('input',()=>updateUI());
 if(PHONE) $('#size').value='1920';
 
