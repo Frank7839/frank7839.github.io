@@ -330,34 +330,35 @@ const APPS=[
   limits:`<ul><li>The top and left crop edges snap to the JPEG's 8 or 16 px grid in lossless mode.</li><li>Progressive JPEGs (exported by some editing apps) can't be cut losslessly. Truecrop says so and re-saves once.</li><li>Resizing always re-saves, because the pixels change.</li><li>Enlarging can't add real detail, so you get a warning.</li><li>On phones, files over about 16 MP may be slow or fail when re-saving at full size. A 26 MP resize took about 12 s in testing.</li></ul>`},
 {
   id:"framestack",name:"Framestack",icon:"▤",color:"#1d6f80",
-  tagline:"Pull the sharpest frame out of a video, or stack a range into one long-exposure photo.",
+  tagline:"Turn a video clip into a photo no single shot could take.",
   url:"https://frank7839.github.io/framestack/",
   tags:["Photography","Video","No upload"],
   facts:{"Runs on":"GitHub Pages","AI":"None","Account":"Not needed","Install":"Web page"},
-  overview:`<p>Framestack treats a video clip as a stack of photos. Step through it frame by frame to save one still, let it score every frame for sharpness, or blend a range of frames into a single image, like a long exposure made from a handheld clip on a tripod.</p>
+  overview:`<p>Framestack treats a video clip as a stack of photos. It lines up handheld frames, then blends, repeats or slices them into one image. It can also pick the best frames for you, or turn the effect into a short video for reels.</p>
   <div class="cols">
-    <div class="box"><h5>Find a frame</h5><ul><li>Step −1/+1 or ±10 frames (arrow keys, Shift jumps 10)</li><li>Drag along the filmstrip</li><li>Find sharpest scores every frame in the range and jumps to the best one</li></ul></div>
-    <div class="box"><h5>Stack modes</h5><ul><li><b>Long exposure</b> (average): silky water, cleaner low light</li><li><b>Light trails</b> (lighten): car lights, stars, fireworks</li><li><b>Clean plate</b> (median): removes people and cars passing through</li></ul></div>
-    <div class="box"><h5>Export</h5><ul><li>Current frame or the stacked result as PNG</li><li>Full video resolution</li><li>Built-in night-street sample clip to try it first</li></ul></div>
+    <div class="box"><h5>Blend</h5><ul><li><b>Long exposure</b>: silky water, blurred crowds, cleaner low light</li><li><b>Light trails</b>: car lights, stars, fireworks</li><li><b>Clean plate</b>: removes people and cars passing through</li></ul></div>
+    <div class="box"><h5>Create</h5><ul><li><b>Echo shot</b>: 3 to 14 copies of a moving subject, solid or as a fading trail</li><li><b>Time slice</b>: strips from different moments in one photo, in four directions, with clean or melted edges</li><li><b>Steady handheld</b>: lines frames up before blending, so a tripod is optional</li></ul></div>
+    <div class="box"><h5>Pick and save</h5><ul><li><b>Best shots</b>: 5, 10 or 15 sharp frames that look different from each other, saved as one ZIP</li><li>Find sharpest, or step through frame by frame</li><li>Images as PNG or JPEG, up to full video resolution</li><li>MP4 video in 9:16, 4:5, 1:1, 16:9 or the clip's own shape</li></ul></div>
   </div>`,
   steps:[
-    ["Open a video","Tap Open video and pick an MP4 (H.264 works everywhere). Or try the built-in sample clip first."],
-    ["Find your spot","Step through frames with the buttons, arrow keys or the filmstrip."],
-    ["Set a range","Press I to mark the start and O to mark the end."],
-    ["Pick the sharpest (optional)","Tap Find sharpest. Scores appear as bars under the filmstrip and it jumps to the winner."],
-    ["Stack (optional)","Choose Long exposure, Light trails or Clean plate and tap Stack."],
-    ["Save","Save the current frame or the stacked result as a PNG."]
+    ["Open a video","Tap Open video and pick an MP4, MOV or WebM. Or try an effect on its built-in sample clip first."],
+    ["Set a range","Drag the filmstrip, then tap Start here and End here (or press I and O). Skip this to use the whole clip."],
+    ["Choose an effect","Each one shows a short note on what it suits and only the settings it needs."],
+    ["Make it","Leave Steady handheld on unless the camera was on a tripod. The picture builds in front of you."],
+    ["Compare and save","Drag across the result to compare it with a normal frame, then tap Save image."],
+    ["Make a video (optional)","Pick a shape, length and framing, tap Make video, then Save MP4. Best shots has no video option."]
   ],
   flow:[
     ["you","You open a video",""],
-    ["device","Decoded in your browser","The browser's own video player reads each frame. Nothing is uploaded."],
-    ["device","Frames are scored or blended","Sharpness is measured per frame; stacking averages, lightens or takes the median of each pixel across the range."],
-    ["device","Saved to your device","The frame or result downloads as a PNG."]
+    ["device","Decoded in your browser","Frames are read in order on your device. Nothing is uploaded."],
+    ["device","Lined up","The app tracks fixed points in the scene, works out how the camera moved and shifts each frame back into place. Moving subjects are ignored."],
+    ["device","Blended, repeated or sliced","Each effect combines the steadied frames pixel by pixel."],
+    ["device","Saved to your device","As a PNG, JPEG, ZIP or MP4."]
   ],
-  under:`<p>Framestack is a single web page served from GitHub Pages. All decoding, scoring and stacking happens in the page using the browser's video element and canvas, so it works the same on a laptop or phone.</p>
-  <table class="files"><tr><td>framestack/index.html</td><td>The whole app: player, filmstrip, sharpness scoring, stacking and export.</td></tr></table>`,
+  under:`<p>Framestack is a single web page served from GitHub Pages, with two open-source libraries stored next to it. All decoding, steadying, blending and video writing happens in the page, so it needs no server. If the decoder can't open a clip, the page falls back to the browser's own video player, which is slower.</p>
+  <table class="files"><tr><td>framestack/index.html</td><td>The whole app: filmstrip, steadying, effects, best shots and export.</td></tr><tr><td>framestack/lib/mediabunny.min.mjs</td><td>Reads video files frame by frame (MPL-2.0).</td></tr><tr><td>framestack/lib/mp4-muxer.js</td><td>Writes the MP4 file (MIT).</td></tr></table>`,
   privacy:`<ul><li>Your video never leaves your device. No upload, no server, no AI.</li><li>Nothing is saved after you close the page.</li></ul>`,
-  limits:`<ul><li>Frame stepping jumps by timestamp, so it can occasionally land one frame off. That doesn't matter for stacking.</li><li>No frame alignment yet: handheld clips stack into blur, so use a tripod or rest the camera on something.</li><li>HEVC videos (the default on many phones) may not open in some browsers, mostly Chrome on Windows. An H.264 MP4 copy works everywhere.</li><li>Clean plate is capped at 15 frames and 1920 px so phones don't run out of memory.</li><li>A video frame is not a photo: shoot 4K at a fast shutter speed for the sharpest stills.</li></ul>`
+  limits:`<ul><li>Steady handheld corrects normal hand shake and trims the edges slightly. It can't fix walking shots or a camera that travels.</li><li>Echo shot needs a subject that moves across a fairly still background. Someone moving on the spot will overlap. Lock exposure and focus for the cleanest result.</li><li>Clean plate keeps anyone who stands still for most of the range.</li><li>Exported videos have no sound.</li><li>Video export needs an up-to-date Chrome, Edge or Safari.</li><li>HEVC videos (the default on many phones) may not open in some browsers. An H.264 MP4 copy works everywhere.</li><li>Long 4K ranges can be slow or run out of memory on a phone. Choose 1920 px if that happens.</li><li>Many photo contests don't accept composite images, so check the rules before entering an Echo shot, Clean plate or Time slice.</li></ul>`
 },
 {
   id:"kahi",name:"Kahi",icon:"क",color:"#a84a62",
@@ -399,7 +400,7 @@ const CMP=[
  ["Sends your content out","No","No","No","No","Only if you turn on AI"],
  ["Saves on your device","Songs, clips","Shortlist","—","—","Words library"],
  ["Installable app",1,1,1,0,1],
- ["Works offline","Once loaded",1,1,"Once loaded",1]
+ ["Works offline","Once loaded",1,1,0,1]
 ];
 
 const GLOSS=[
@@ -410,7 +411,10 @@ const GLOSS=[
  ["Local storage","A small private space in your browser where an app keeps settings or drafts. It never leaves the device."],
  ["API key","A password-like code that lets an app use an AI service on your account. Keep it private."],
  ["Lossless crop","Cutting a JPEG without re-encoding it, so the kept pixels are identical to the original."],
- ["Lanczos-3","A high-quality resizing method that keeps edges sharp when shrinking photos."]
+ ["Lanczos-3","A high-quality resizing method that keeps edges sharp when shrinking photos."],
+ ["Echo shot","One photo that shows the same moving subject several times. Also called a sequence shot."],
+ ["Time slice","One photo made of strips taken at different moments, such as a sky going from day to night."],
+ ["Clean plate","A picture of a place with the moving people and cars removed."]
 ];
 
 const $=s=>document.querySelector(s);
