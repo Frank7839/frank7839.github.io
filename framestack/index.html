@@ -139,6 +139,7 @@ html{background:var(--bg)}h1{font-stretch:normal;font-size:1.4rem;font-weight:70
 .cropbox{position:absolute;border:2px solid var(--accent);box-shadow:0 0 0 2000px rgba(4,14,32,.62);pointer-events:none}
 .sl{display:grid;grid-template-columns:82px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:.88rem}.sl output{font-family:var(--f-mono);font-size:.8rem;text-align:right;color:var(--muted)}
 #play{min-width:52px}.modes label b{overflow-wrap:anywhere}
+hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
 </style></head><body>
 <div class="wrap">
   <header>
@@ -284,10 +285,14 @@ html{background:var(--bg)}h1{font-stretch:normal;font-size:1.4rem;font-weight:70
         <h2>Export many frames</h2>
         <p class="hint">Uses the part of the clip you marked.</p>
         <div class="opts">
-          <label class="field"><span>Contact sheet</span><select id="sheetN"><option value="12">12 frames</option><option value="20">20 frames</option><option value="30" selected>30 frames</option><option value="48">48 frames</option></select></label>
-          <label class="field"><span>Frames in the ZIP</span><select id="zipN"><option value="0">All frames</option><option value="30">30, evenly spaced</option><option value="60">60, evenly spaced</option><option value="150">150, evenly spaced</option></select></label>
+          <label class="field"><span>Contact sheet</span><select id="sheetN"><option value="12">12 frames</option><option value="20">20 frames</option><option value="32" selected>32 frames</option><option value="48">48 frames</option></select></label>
+          <label class="field"><span>Which frames</span><select id="sheetPick"><option value="best">Best shots</option><option value="even">Evenly spaced</option></select></label>
         </div>
-        <div class="row"><button id="sheetBtn">Make contact sheet</button><button id="zipBtn">Save frames as ZIP</button></div>
+        <label class="check"><input type="checkbox" id="sheetBig" checked><span><b>Best picture large on the sheet</b><small>Uses the effect you made, or the sharpest frame if you haven't made one.</small></span></label>
+        <button id="sheetBtn" class="primary">Make contact sheet</button>
+        <hr>
+        <label class="field"><span>Frames in the ZIP</span><select id="zipN"><option value="0">All frames</option><option value="30">30, evenly spaced</option><option value="60">60, evenly spaced</option><option value="150">150, evenly spaced</option></select></label>
+        <button id="zipBtn">Save frames as ZIP</button>
         <p class="count" id="zipCount"></p>
       </div>
     </aside>
@@ -956,22 +961,25 @@ $('#well').addEventListener('pointermove',e=>{ if(cmpDrag) cmpMove(e); });
 for(const t of ['pointerup','pointercancel']) $('#well').addEventListener(t,()=>cmpDrag=false);
 
 /* ---------- best shots ---------- */
+// Judges the marked range for sharpness and returns n sharp frames that look different and are spread out in time.
+async function pickBest(N,hi){
+  const src=S.src,k=640/Math.max(src.W,src.H),w=Math.round(src.W*k),h=Math.round(src.H*k),[c,x]=canvasOf(w,h,true),[tc,tx]=canvasOf(16,9,true),all=range();
+  if(all.length<2) throw say('Set a range with at least two frames first.');
+  const list=spread(all,300),Q=[]; if(!S.sharp||S.sharp.length!==src.count) S.sharp=new Float32Array(src.count).fill(-1);
+  const look=async i=>{ await src.draw(i,x,w,h); const s=lapVar(x.getImageData(0,0,w,h).data,w,h); S.sharp[i]=s; tx.drawImage(c,0,0,16,9); const d=tx.getImageData(0,0,16,9).data,g=new Float32Array(432); let m=0; for(let j=0,q=0;j<432;j+=3,q+=4){ g[j]=d[q]; g[j+1]=d[q+1]; g[j+2]=d[q+2]; m+=d[q+1]/144; } return {i,s:m<10||m>247?0:s,g}; };
+  for(let n=0;n<list.length;n++){ Q.push(await look(list[n])); if(n%6===0) drawSharp(); await step(hi*(n+1)/list.length,`Judging frame ${n+1} of ${list.length}`); }
+  const top=Math.max(...Q.map(q=>q.s))||1,gap=(S.outF-S.inF)/(N*1.6),pick=[];
+  const ds=(a,b)=>{ let s=0; for(let j=0;j<432;j++) s+=Math.abs(a.g[j]-b.g[j]); return s/432; };
+  const far=Q.map(a=>ds(a,Q[0])).sort((a,b)=>a-b)[Math.floor(Q.length*.8)]||1, near=Q.map(()=>[1,1]);
+  while(pick.length<Math.min(N,Q.length)){ let b=-1,bv=0; Q.forEach((q,n)=>{ if(pick.includes(q)) return; const [t,d]=near[n],v=q.s/top*t*t*(.3+.7*d); if(v>bv){ bv=v; b=n; } }); if(b<0) break; const p=Q[b]; pick.push(p); Q.forEach((q,n)=>{ near[n]=[Math.min(near[n][0],Math.abs(p.i-q.i)/gap),Math.min(near[n][1],ds(p,q)/far)]; }); }
+  drawSharp(); return {best:pick[0].i,picks:pick.map(p=>p.i).sort((a,b)=>a-b)};
+}
 async function bestShots(){
   const src=S.src,N=+$('#bestN').value; await navIdle(); S.busy=true; S.cancel=false; updateUI(); progress(0); S.result=null; S.cmp=null; dropVideo(); $('#picks').hidden=$('#tabs').hidden=$('#resultPanel').hidden=$('#videoPanel').hidden=true; setView('frame');
   try{
-    const k=640/Math.max(src.W,src.H),w=Math.round(src.W*k),h=Math.round(src.H*k),[c,x]=canvasOf(w,h,true),[tc,tx]=canvasOf(16,9,true),all=[]; for(let i=S.inF;i<=S.outF;i++) all.push(i);
-    if(all.length<2) throw say('Set a range with at least two frames first.');
-    const list=spread(all,300),Q=[]; if(!S.sharp||S.sharp.length!==src.count) S.sharp=new Float32Array(src.count).fill(-1);
-    const look=async i=>{ await src.draw(i,x,w,h); const s=lapVar(x.getImageData(0,0,w,h).data,w,h); S.sharp[i]=s; tx.drawImage(c,0,0,16,9); const d=tx.getImageData(0,0,16,9).data,g=new Float32Array(432); let m=0; for(let j=0,q=0;j<432;j+=3,q+=4){ g[j]=d[q]; g[j+1]=d[q+1]; g[j+2]=d[q+2]; m+=d[q+1]/144; } return {i,s:m<10||m>247?0:s,g}; };
-    for(let n=0;n<list.length;n++){ Q.push(await look(list[n])); if(n%6===0) drawSharp(); await step((n+1)/list.length,`Judging frame ${n+1} of ${list.length}`); }
-    const top=Math.max(...Q.map(q=>q.s))||1,gap=(S.outF-S.inF)/(N*1.6),pick=[];
-    const ds=(a,b)=>{ let s=0; for(let j=0;j<432;j++) s+=Math.abs(a.g[j]-b.g[j]); return s/432; };
-    const far=Q.map(a=>ds(a,Q[0])).sort((a,b)=>a-b)[Math.floor(Q.length*.8)]||1;
-    while(pick.length<Math.min(N,Q.length)){ let b=null,bv=0; for(const q of Q){ if(pick.includes(q)) continue; let t=1,d=1; for(const p of pick){ t=Math.min(t,Math.abs(p.i-q.i)/gap); d=Math.min(d,ds(p,q)/far); } const v=q.s/top*t*t*(.3+.7*d); if(v>bv){ bv=v; b=q; } } if(!b) break; pick.push(b); }
-    const best=pick[0]; pick.sort((a,b)=>a.i-b.i); S.picks=pick.map(p=>p.i); drawSharp();
-    const G=$('#pickGrid'); G.textContent='';
-    for(const p of pick){ const B=document.createElement('button'),[q,qx]=canvasOf(Math.round(320*Math.min(1,src.W/src.H)),Math.round(320*Math.min(1,src.W/src.H)*src.H/src.W)); await src.draw(p.i,qx,q.width,q.height); B.append(q,document.createTextNode(`Frame ${p.i+1}${p===best?' · sharpest':''}`)); B.dataset.i=p.i; B.onclick=()=>goTo(p.i); G.append(B); }
-    $('#picksTitle').textContent=`${pick.length} best shots`; $('#picks').hidden=false; S.busy=false; goTo(best.i);
+    const {best,picks}=await pickBest(N,1); S.picks=picks; const G=$('#pickGrid'); G.textContent='';
+    for(const i of picks){ const B=document.createElement('button'),[q,qx]=canvasOf(Math.round(320*Math.min(1,src.W/src.H)),Math.round(320*Math.min(1,src.W/src.H)*src.H/src.W)); await src.draw(i,qx,q.width,q.height); B.append(q,document.createTextNode(`Frame ${i+1}${i===best?' · sharpest':''}`)); B.dataset.i=i; B.onclick=()=>goTo(i); G.append(B); }
+    $('#picksTitle').textContent=`${picks.length} best shots`; $('#picks').hidden=false; S.busy=false; goTo(best);
     status('Tap a shot to view it, then Save this frame. Or save the whole set.');
   }catch(e){ fail(e,'The search'); }
   finish();
@@ -1070,12 +1078,20 @@ $('#crop').addEventListener('change',()=>{ setView('result'); }); const cropRO=n
 
 /* ---------- export many frames ---------- */
 const range=()=>Array.from({length:S.outF-S.inF+1},(_,k)=>S.inF+k);
-$('#sheetBtn').onclick=async()=>{ const src=S.src; if(!src||S.busy) return; await navIdle(); S.busy=true; S.cancel=false; updateUI(); progress(0); let blob=null;
-  try{ const want=+$('#sheetN').value,f=spread(range(),want),n=f.length,cols=Math.min(n,src.W>=src.H?{12:4,20:5,30:6,48:8}[want]:{12:6,20:7,30:8,48:10}[want]),rows=Math.ceil(n/cols),P=40,G=16,L=32,cw=Math.floor((3000-P*2-G*(cols-1))/cols),ch=Math.round(cw*src.H/src.W),[c,x]=canvasOf(P*2+cols*cw+(cols-1)*G,P*2+104+rows*(ch+L)+(rows-1)*G),wd=String(src.count).length;
+// [columns, size of the big picture in cells] chosen so every row is full
+const SHEET={wide:{12:[4,2],20:[6,2],32:[6,2],48:[8,4]},tall:{12:[8,2],20:[8,2],32:[9,2],48:[13,2]},plainWide:{12:4,20:5,32:8,48:8},plainTall:{12:6,20:10,32:8,48:12}};
+$('#sheetBtn').onclick=async()=>{ const src=S.src; if(!src||S.busy) return; await navIdle(); const done=S.result&&S.result.base?S.result:null; S.busy=true; S.cancel=false; updateUI(); progress(0); let blob=null;
+  try{ const want=+$('#sheetN').value,useBest=$('#sheetPick').value==='best',big=$('#sheetBig').checked,wide=src.W>=src.H; let f,best=-1;
+    if(useBest||(big&&!done)){ const extra=big&&!done?1:0,P=await pickBest(want+extra,.7); best=P.best; f=useBest?P.picks:spread(range(),want); if(extra&&useBest) f=f.filter(i=>i!==best); f=f.slice(0,want); } else f=spread(range(),want);
+    const n=f.length; let cols,hs=0; if(big) [cols,hs]=SHEET[wide?'wide':'tall'][want]; else cols=SHEET[wide?'plainWide':'plainTall'][want]; if(n<want) cols=Math.max(hs+1,Math.min(cols,hs?cols:n));
+    const taken=(r,c)=>r<hs&&c<hs,slots=[]; for(let r=0;slots.length<n||r<hs;r++) for(let c=0;c<cols;c++) if(!taken(r,c)) slots.push([r,c]); const rows=n?Math.max(hs,slots[n-1][0]+1):hs;
+    const P=40,G=16,L=32,cw=Math.floor((3000-P*2-G*(cols-1))/cols),ch=Math.round(cw*src.H/src.W),[c,x]=canvasOf(P*2+cols*cw+(cols-1)*G,P*2+104+rows*(ch+L)+(rows-1)*G),wd=String(src.count).length,mono=z=>`500 ${z}px "JetBrains Mono", monospace`,top=P+104;
     await Promise.race([document.fonts.ready,sleep(1500)]); x.fillStyle='#0F2D57'; x.fillRect(0,0,c.width,c.height); x.textBaseline='top'; x.fillStyle='#EEF4FA'; x.font='700 40px Unbounded, "Arial Black", sans-serif'; x.fillText(src.name,P,P,c.width-P*2);
-    x.fillStyle='#A3BAD6'; x.font='500 24px "JetBrains Mono", monospace'; x.fillText(`${n} frames · ${timecode(S.inF)} to ${timecode(S.outF)} · ${src.W}×${src.H} · ${src.fps} fps`,P,P+56,c.width-P*2);
-    const [t,tx]=canvasOf(cw,ch),fs=Math.max(13,Math.min(20,cw/15)); for(let k=0;k<n;k++){ const X=P+(k%cols)*(cw+G),Y=P+104+Math.floor(k/cols)*(ch+L+G); await src.draw(f[k],tx,cw,ch); x.drawImage(t,X,Y); x.font=`500 ${fs}px "JetBrains Mono", monospace`; x.fillStyle='#F6C744'; x.fillText(pad(f[k]+1,wd),X,Y+ch+7); x.fillStyle='#A3BAD6'; x.textAlign='right'; x.fillText(timecode(f[k]),X+cw,Y+ch+7); x.textAlign='left'; await step((k+1)/n,`Placing frame ${k+1} of ${n}`); }
-    blob=await encode(c); status(`Contact sheet ready: ${n} frames, ${c.width}×${c.height}.`); }catch(e){ fail(e,'The contact sheet'); }
+    x.fillStyle='#A3BAD6'; x.font=mono(24); x.fillText(`${useBest?n+' best shots':n+' frames'} · ${timecode(S.inF)} to ${timecode(S.outF)} · ${src.W}×${src.H} · ${src.fps} fps`,P,P+56,c.width-P*2);
+    if(big){ const bw=hs*cw+(hs-1)*G,bh=hs*ch+(hs-1)*(G+L); let im,r; if(done){ im=resultCanvas; const a=+$('#crop').value; r=a?cropRect(im.width,im.height,a):{x:0,y:0,w:im.width,h:im.height}; } else { const [t,tx]=canvasOf(src.W,src.H); await src.draw(best,tx,src.W,src.H); im=t; r={x:0,y:0,w:src.W,h:src.H}; }
+      const k=Math.min(bw/r.w,bh/r.h),W=r.w*k,H=r.h*k,X=P+(bw-W)/2,Y=top+(bh-H)/2; x.fillStyle='#06162E'; x.fillRect(P,top,bw,bh); x.drawImage(im,r.x,r.y,r.w,r.h,X,Y,W,H); x.strokeStyle='#F6C744'; x.lineWidth=6; x.strokeRect(P+3,top+3,bw-6,bh-6); x.fillStyle='#F6C744'; x.font=mono(20); x.fillText(done?done.name:'Sharpest frame · '+pad(best+1,wd),P,top+bh+6,bw); }
+    const [t,tx]=canvasOf(cw,ch),fs=Math.max(13,Math.min(20,cw/15)),p0=useBest||big?.7:0; for(let k=0;k<n;k++){ const X=P+slots[k][1]*(cw+G),Y=top+slots[k][0]*(ch+L+G); await src.draw(f[k],tx,cw,ch); x.drawImage(t,X,Y); x.font=mono(fs); x.fillStyle='#F6C744'; x.fillText(pad(f[k]+1,wd)+(useBest&&f[k]===best?' ★':''),X,Y+ch+7); if(cw>210){ x.fillStyle='#A3BAD6'; x.textAlign='right'; x.fillText(timecode(f[k]),X+cw,Y+ch+7); x.textAlign='left'; } await step(p0+(1-p0)*(k+1)/n,`Placing frame ${k+1} of ${n}`); }
+    blob=await encode(c); status(`Contact sheet ready: ${n} ${useBest?'best shots':'frames'}${big?(done?', with your '+done.name.toLowerCase()+' on top':', with the sharpest frame on top'):''}. ${c.width}×${c.height}.`); }catch(e){ fail(e,'The contact sheet'); }
   finish(); if(blob) saveBlob(blob,`${src.base}_contactsheet.${$('#fmt').value}`); };
 const ZIPMAX=1500, zipList=()=>{ const n=+$('#zipN').value,f=range(); return n?spread(f,n):f.slice(0,ZIPMAX); };
 $('#zipBtn').onclick=async()=>{ const src=S.src; if(!src||S.busy) return; await navIdle(); const f=zipList(),n=f.length,wd=String(src.count).length; S.busy=true; S.cancel=false; updateUI(); progress(0); let z=null;
