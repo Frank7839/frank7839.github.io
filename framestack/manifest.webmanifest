@@ -6,12 +6,28 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#10131a",
-  "theme_color": "#10131a",
-  "categories": ["photo", "video"],
+  "background_color": "#0F2D57",
+  "theme_color": "#0F2D57",
+  "categories": [
+    "photo",
+    "video"
+  ],
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

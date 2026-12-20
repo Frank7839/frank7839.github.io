@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Framestack · turn video into one photo</title>
-<meta name="description" content="Turn a video clip into a photo no single shot could take: handheld long exposures, light trails, echo shots and time slices, plus short reels. Runs in your browser; nothing is uploaded."><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#eceef2" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10131a" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Turn a video clip into a photo no single shot could take: handheld long exposures, light trails, echo shots and time slices, plus short reels, contact sheets and frame exports. Runs in your browser; nothing is uploaded.">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0F2D57">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: editing-suite split. Dark viewing well + filmstrip on the left, a control column on the right; stacks to one column on phones. */
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:calc(12px + env(safe-area-inset-top,0px))}
@@ -130,11 +130,21 @@ button,.btn{min-height:42px}
 .pickgrid button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 @media(max-width:959px){select,input{font-size:16px}}
 .modes>div,.modes label{height:100%}
+
+/* blueprint look: Prussian-blue paper, white line work, one sun-yellow action colour */
+:root:root:root{--bg:#0F2D57;--panel:#14396B;--ink:#EEF4FA;--muted:#A9BFDA;--line:#34629B;--well:#06162E;--well-ink:#EEF4FA;--accent:#F6C744;--accent-ink:#1B1606;--range:#8FE3F0;--range-soft:rgba(143,227,240,.2);--bar:#6F92C2;
+  --f-display:"Unbounded","Arial Black",system-ui,sans-serif;--f-body:"Manrope","Segoe UI",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+html{background:var(--bg)}h1{font-stretch:normal;font-size:1.4rem;font-weight:700}.panel h2,.pickhead h2{font-size:.95rem;font-weight:600}.modes label svg{background:#06162E}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}.divider i::after{color:#0F2D57}.toast{background:#EEF4FA;color:#0F2D57}select{background:#0F2D57}
+.cropbox{position:absolute;border:2px solid var(--accent);box-shadow:0 0 0 2000px rgba(4,14,32,.62);pointer-events:none}
+.sl{display:grid;grid-template-columns:82px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:.88rem}.sl output{font-family:var(--f-mono);font-size:.8rem;text-align:right;color:var(--muted)}
+#play{min-width:52px}.modes label b{overflow-wrap:anywhere}
 </style></head><body>
 <div class="wrap">
   <header>
     <div class="brand"><h1>Framestack</h1><span class="tag">Turn a video clip into a photo no single shot could take.</span></div>
     <input type="file" id="file" accept="video/*" class="sr">
+    <button id="inst" hidden>Install app</button>
     <label for="file" class="btn primary" id="openBtn">Open video</label>
     <button id="sampleBtn" hidden>Back to sample</button>
   </header>
@@ -145,6 +155,7 @@ button,.btn{min-height:42px}
         <canvas id="frame" width="1280" height="720" aria-label="Current frame"></canvas>
         <canvas id="result" width="2" height="2" hidden aria-label="Finished image"></canvas>
         <canvas id="before" width="2" height="2" hidden aria-hidden="true"></canvas>
+        <div class="cropbox" id="cropbox" hidden></div>
         <div class="divider" id="divider" hidden><i></i></div>
         <div class="ov tl" id="srcName">Sample clip</div>
         <div class="ov bl" id="tc">00:00:00:00</div>
@@ -160,6 +171,7 @@ button,.btn{min-height:42px}
       </div>
 
       <div class="transport">
+        <button id="play" class="primary" aria-label="Play" title="Play (Space)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path id="playIco" d="M7 5v14l11-7z" fill="currentColor"/></svg></button>
         <div class="grp">
           <button id="b10" title="Back 10 frames (Shift+←)">−10</button>
           <button id="b1" title="Back 1 frame (←)">−1</button>
@@ -215,23 +227,27 @@ button,.btn{min-height:42px}
           <label class="field" data-for="best"><span>How many</span>
             <select id="bestN"><option selected>5</option><option>10</option><option>15</option></select></label>
 
-          <label class="field" data-for="avg lighten"><span>Frames to blend</span>
+          <label class="field" data-for="avg lighten comet darken"><span>Frames to blend</span>
             <select id="step"><option value="0">Automatic</option><option value="1">Every frame</option><option value="2">Every 2nd frame</option><option value="3">Every 3rd frame</option><option value="5">Every 5th frame</option><option value="10">Every 10th frame</option></select></label>
-          <label class="field" data-for="avg lighten median echo slice"><span>Image size</span>
+          <label class="field" data-for="avg lighten comet darken median echo slice"><span>Image size</span>
             <select id="size"><option value="0">Full quality</option><option value="1920">1920 px, faster</option></select></label>
           <label class="field" id="fpsField" hidden><span>Clip frame rate</span><select id="fps"></select></label>
         </div>
 
-        <label class="check" data-for="avg lighten median echo slice"><input type="checkbox" id="steady" checked><span><b>Steady handheld</b><small>Lines frames up before blending. Trims the edges a little.</small></span></label>
+        <label class="check" data-for="avg lighten comet darken median echo slice"><input type="checkbox" id="steady" checked><span><b>Steady handheld</b><small>Lines frames up before blending. Trims the edges a little.</small></span></label>
         <div class="count" id="stackCount"></div>
         <button id="stackBtn" class="primary big">Make it</button>
       </div>
 
       <div class="panel" id="resultPanel" hidden>
-        <h2>Save your image</h2>
+        <h2>Finish and save</h2>
         <p class="meta" id="resultMeta"></p>
         <p class="hint">Drag across the picture to compare it with a normal frame.</p>
-        <button id="saveResultBtn" class="primary">Save image</button>
+        <div class="sl"><label for="fx">Exposure</label><input type="range" id="fx" min="-2" max="2" step="0.1" value="0"><output id="fxo">0</output></div>
+        <div class="sl"><label for="fc">Contrast</label><input type="range" id="fc" min="-50" max="50" value="0"><output id="fco">0</output></div>
+        <div class="sl"><label for="fs">Saturation</label><input type="range" id="fs" min="-100" max="100" value="0"><output id="fso">0</output></div>
+        <label class="field"><span>Crop the photo</span><select id="crop"><option value="0">No crop</option><option value="1">1:1 square</option><option value="0.8">4:5 post</option><option value="0.5625">9:16 story</option><option value="1.7778">16:9 wide</option></select></label>
+        <div class="row"><button id="resetFin">Reset</button><button id="saveResultBtn" class="primary">Save image</button></div>
       </div>
 
       <div class="panel" id="videoPanel" hidden>
@@ -262,6 +278,17 @@ button,.btn{min-height:42px}
         </div>
         <label class="field"><span>Save images as</span>
           <select id="fmt"><option value="png">PNG, no quality loss</option><option value="jpg">JPEG, smaller file</option></select></label>
+      </div>
+
+      <div class="panel">
+        <h2>Export many frames</h2>
+        <p class="hint">Uses the part of the clip you marked.</p>
+        <div class="opts">
+          <label class="field"><span>Contact sheet</span><select id="sheetN"><option value="12">12 frames</option><option value="20">20 frames</option><option value="30" selected>30 frames</option><option value="48">48 frames</option></select></label>
+          <label class="field"><span>Frames in the ZIP</span><select id="zipN"><option value="0">All frames</option><option value="30">30, evenly spaced</option><option value="60">60, evenly spaced</option><option value="150">150, evenly spaced</option></select></label>
+        </div>
+        <div class="row"><button id="sheetBtn">Make contact sheet</button><button id="zipBtn">Save frames as ZIP</button></div>
+        <p class="count" id="zipCount"></p>
       </div>
     </aside>
   </main>
@@ -469,7 +496,7 @@ const baseName=f=>f.name.replace(/\.[^.]+$/,'').replace(/[^\w-]+/g,'_').slice(0,
 /* ---------- navigation ---------- */
 let navTarget=null, navRunning=false;
 function goTo(i, keepView){
-  if(!S.src) return;
+  if(!S.src) return; stopPlay();
   S.cur=clamp(Math.round(i),0,S.src.count-1);
   if(!keepView) setView('frame');
   updateUI();
@@ -481,7 +508,7 @@ async function navLoop(){
   while(navTarget!==null){ const i=navTarget; navTarget=null; try{ await S.src.draw(i,fctx,frameCanvas.width,frameCanvas.height); }catch(e){} }
   navRunning=false;
 }
-async function navIdle(){ while(navRunning) await sleep(16); }
+async function navIdle(){ if(S.playing){ stopPlay(); await S.playDone; } while(navRunning) await sleep(16); }
 
 /* ---------- UI ---------- */
 function timecode(i){ const src=S.src, rf=Math.round(src.fps), fr=i%rf, sec=Math.floor(i/rf); return `${pad(Math.floor(sec/3600))}:${pad(Math.floor(sec/60)%60)}:${pad(sec%60)}:${pad(fr)}`; }
@@ -496,10 +523,10 @@ function updateUI(){
   const rb=$('#rangeBox'); rb.style.left=(S.inF/src.count*100)+'%'; rb.style.width=((S.outF-S.inF+1)/src.count*100)+'%';
   $('#rangeLbl').innerHTML=`From <b>${pad(S.inF+1,w)}</b> to <b>${pad(S.outF+1,w)}</b> · ${S.outF-S.inF+1} frames`;
   const m=modeVal(),n=wanted().length,per=m==='best'?Math.min(n,300)+' frames checked':m==='echo'?$('#echoN').value+' copies from '+n+' frames':m==='slice'?n+' strips':n+' frames blended';
-  $('#stackCount').textContent=per; $('#steady').disabled=S.busy;
+  $('#stackCount').textContent=per; { const z=zipList().length,a=S.outF-S.inF+1; $('#zipCount').textContent=`ZIP: ${z} full-size ${$('#fmt').value.toUpperCase()} frames`+(+$('#zipN').value===0&&a>z?` (the first ${z} of ${a})`:''); } $('#steady').disabled=S.busy;
   document.querySelectorAll('.modes input').forEach(e=>e.disabled=S.busy);
   document.querySelectorAll('#pickGrid button').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.i===S.cur));
-  for(const id of ['b10','b1','f1','f10','setIn','setOut','clearRange','findBtn','saveFrameBtn','stackBtn','saveResultBtn','sampleBtn','makeVideoBtn','saveVideoBtn','saveZipBtn']) $('#'+id).disabled=S.busy;
+  for(const id of ['b10','b1','f1','f10','setIn','setOut','clearRange','findBtn','saveFrameBtn','stackBtn','saveResultBtn','sampleBtn','makeVideoBtn','saveVideoBtn','saveZipBtn','play','sheetBtn','zipBtn','fx','fc','fs','crop','resetFin']) $('#'+id).disabled=S.busy;
   $('#openBtn').style.pointerEvents=S.busy?'none':''; $('#openBtn').style.opacity=S.busy?.45:1;
   $('#fps').disabled=S.busy;
 }
@@ -508,7 +535,7 @@ function setView(v){
   S.view=v;
   frameCanvas.hidden=v!=='frame'; resultCanvas.hidden=v!=='result';
   $('#tabFrame').setAttribute('aria-pressed',v==='frame'); $('#tabResult').setAttribute('aria-pressed',v==='result');
-  $('#tc').hidden=v!=='frame'; compare(S.cmp??null);
+  $('#tc').hidden=v!=='frame'; compare(S.cmp??null); cropBox();
 }
 function status(t){ $('#status').textContent=t; }
 function progress(p){ const w=$('#barWrap'); if(p==null){ w.hidden=true; return; } w.hidden=false; $('#bar').style.width=(p*100).toFixed(1)+'%'; }
@@ -555,6 +582,7 @@ $('#strip').addEventListener('pointercancel',()=>dragging=false);
 
 /* ---------- loading ---------- */
 async function useSource(src){
+  if(S.playing){ stopPlay(); await S.playDone; }
   S.loadToken++;
   if(S.src && S.src.url) URL.revokeObjectURL(S.src.url); if(S.src && S.src.close) S.src.close();
   S.src=src; S.cur=0; S.inF=0; S.outF=src.count-1; S.sharp=null; S.result=null; S.al=null; S.picks=null; S.cmp=null; dropVideo(); $('#videoPanel').hidden=$('#picks').hidden=true;
@@ -670,6 +698,12 @@ const MODES={
   lighten:{name:'Light trails',sample:'street',go:'Make light trails',hint:'Keeps the brightest light at every point: cars, stars, fireworks, sparklers.',
     video:'The light trails draw themselves across the picture.',
     pic:'<path d="M0 36Q30 30 60 6" stroke="#ffd27a" stroke-width="3" fill="none"/><path d="M0 28Q26 24 46 0" stroke="#ff5a44" stroke-width="3" fill="none"/>'},
+  comet:{name:'Comet trails',sample:'street',go:'Make comet trails',hint:'Light trails that fade out behind the moving light, so you can see which way it went.',
+    video:'Lights move through the picture with a fading tail behind them.',
+    pic:'<defs><linearGradient id="cg"><stop stop-color="#ffd27a" stop-opacity="0"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs><path d="M2 33Q30 30 50 10" stroke="url(#cg)" stroke-width="4"/><circle cx="50" cy="10" r="4" fill="#fff3cf"/>'},
+  darken:{name:'Darken',sample:'street',go:'Make darken blend',hint:'Keeps the darkest version of every point. Removes passing headlights, flashes and bright specks.',
+    video:'Bright, moving things disappear as the clip plays.',
+    pic:'<path d="M0 26H60V40H0Z" fill="#39425a"/><g stroke="#8d9ab2" stroke-dasharray="2 2"><circle cx="17" cy="16" r="5"/><circle cx="43" cy="13" r="5"/></g><path d="M0 33H60" stroke="#59647a" stroke-width="2"/>'},
   median:{name:'Clean plate',sample:'street',go:'Make clean plate',hint:'Removes people and cars that pass through and keeps the empty place behind them.',
     video:'The clip plays, then a sweep wipes every moving thing away.',
     pic:'<path d="M0 30H60V40H0Z" fill="#59647a"/><path d="M8 30V12H24V30M34 30V18H52V30" fill="#8d9ab2"/><circle cx="29" cy="20" r="3" fill="none" stroke="#fff" stroke-dasharray="2 2"/><path d="M29 23V33" stroke="#fff" stroke-dasharray="2 2"/>'},
@@ -806,6 +840,13 @@ class Average{ constructor(n){ this.a=new Uint32Array(n*3); this.n=0; }
 class Lighten{ constructor(n){ this.a=new Uint8ClampedArray(n*4); this.n=0; }
   add(d){ const a=this.a; for(let q=0;q<a.length;q++) if(d[q]>a[q]) a[q]=d[q]; this.n++; }
   out(o){ o.set(this.a); } }
+class Comet{ constructor(n,count){ this.a=new Float32Array(n*3); this.k=Math.pow(.02,1/Math.max(1,count-1)); this.n=0; }
+  add(d){ const a=this.a,k=this.k; for(let j=0,q=0;j<a.length;j+=3,q+=4) for(let c=0;c<3;c++){ const o=a[j+c]*k,v=d[q+c]; a[j+c]=v>o?v:o; } this.n++; }
+  out(o){ const a=this.a; for(let j=0,q=0;j<a.length;j+=3,q+=4){ o[q]=a[j]; o[q+1]=a[j+1]; o[q+2]=a[j+2]; o[q+3]=255; } } }
+class Darken{ constructor(n){ this.a=new Uint8ClampedArray(n*4).fill(255); this.n=0; }
+  add(d){ const a=this.a; for(let q=0;q<a.length;q++) if(d[q]<a[q]) a[q]=d[q]; this.n++; }
+  out(o){ o.set(this.a); } }
+const BLEND={avg:Average,lighten:Lighten,comet:Comet,darken:Darken};
 function median(a,n){ let lo=0,hi=n-1; const k=n>>1; while(lo<hi){ const pv=a[(lo+hi)>>1]; let i=lo,j=hi; while(i<=j){ while(a[i]<pv) i++; while(a[j]>pv) j--; if(i<=j){ const t=a[i]; a[i]=a[j]; a[j]=t; i++; j--; } } if(k<=j) hi=j; else if(k>=i) lo=i; else break; } return a[k]; }
 const PHONE=matchMedia('(pointer:coarse)').matches;
 async function cleanPlate(R,frames,lo,hi,text){
@@ -864,7 +905,7 @@ const ghost=(k,n)=>$('#echoLook').value==='ghost'?.22+.78*k/Math.max(1,n-1):1;
 /* ---------- making the still ---------- */
 function wanted(){ // which frames the current effect reads
   const m=modeVal(),a=[]; for(let i=S.inF;i<=S.outF;i++) a.push(i);
-  if(m==='avg'||m==='lighten'){ const st=+$('#step').value||Math.max(1,Math.ceil(a.length/(m==='avg'?150:400))); return a.filter((_,k)=>k%st===0); }
+  if(BLEND[m]){ const st=+$('#step').value||Math.max(1,Math.ceil(a.length/(m==='avg'?150:400))); return a.filter((_,k)=>k%st===0); }
   if(m==='median') return spread(a,15); if(m==='echo') return spread(a,75); if(m==='slice') return spread(a,+$('#sliceN').value); return a;
 }
 function stillSize(v){ const cap=+$('#size').value,k=cap?Math.min(1,cap/Math.max(v.w,v.h)):1; return [Math.max(2,Math.round(v.w*k)),Math.max(2,Math.round(v.h*k))]; }
@@ -877,8 +918,8 @@ async function make(){
   try{
     const sp=$('#steady').checked?.4:0, prep=await prepare(want,0,sp), v=prep.crop,[w,h]=stillSize(v),R=renderer(prep,v,w,h),F=prep.frames,n=F.length,[c,x]=canvasOf(w,h,true);
     resultCanvas.width=w; resultCanvas.height=h; rctx.fillStyle='#000'; rctx.fillRect(0,0,w,h); $('#tabs').hidden=false; S.result={mode}; setView('result'); let note='';
-    if(mode==='avg'||mode==='lighten'){
-      const A=new (mode==='avg'?Average:Lighten)(w*h),im=new ImageData(w,h);
+    if(BLEND[mode]){
+      const A=new BLEND[mode](w*h,n),im=new ImageData(w,h);
       for(let k=0;k<n;k++){ await R.draw(F[k],x); A.add(x.getImageData(0,0,w,h).data); show(()=>{ A.out(im.data); rctx.putImageData(im,0,0); },k===n-1); await step(sp+(1-sp)*(k+1)/n,`Blending frame ${k+1} of ${n}`); }
     }else if(mode==='median'){ rctx.drawImage(frameCanvas,0,0,w,h); rctx.putImageData(await cleanPlate(R,F,sp,1,'Removing what moves…'),0,0); }
     else if(mode==='echo'){
@@ -895,8 +936,8 @@ async function make(){
     }
     const mid=prep.M((S.inF+S.outF)>>1)?(S.inF+S.outF)>>1:F[n>>1]; beforeCanvas.width=w; beforeCanvas.height=h; await R.draw(S.al&&$('#steady').checked?S.al.ref:mid,bctx);
     const used=S.result.used||n,unit=mode==='echo'?'copies':mode==='slice'?'strips':'frames',name=MODES[mode].name;
-    Object.assign(S.result,{name,w,h,a:S.inF,b:S.outF,opts:optKey()});
-    $('#resultMeta').textContent=`${name} · ${used} ${unit} · ${w}×${h}`; $('#resultPanel').hidden=$('#videoPanel').hidden=false; $('#videoHint').textContent=MODES[mode].video; compare(.5);
+    Object.assign(S.result,{name,w,h,base:rctx.getImageData(0,0,w,h),a:S.inF,b:S.outF,opts:optKey()});
+    $('#resultMeta').textContent=`${name} · ${used} ${unit} · ${w}×${h}`; $('#resultPanel').hidden=$('#videoPanel').hidden=false; $('#videoHint').textContent=MODES[mode].video; resetFinish(); compare(.5);
     status(`Done. ${name} from ${used} ${unit}.${prep.shake?' Steadied up to '+Math.round(prep.shake)+' px of camera shake.':''}${prep.dropped?' Left out '+prep.dropped+' frames that would not line up.':''}${note}`);
   }catch(e){ S.result=null; $('#tabs').hidden=true; setView('frame'); fail(e,'The effect'); }
   finish();
@@ -936,13 +977,14 @@ async function bestShots(){
   finish();
 }
 const CRC=new Uint32Array(256).map((_,n)=>{ for(let k=0;k<8;k++) n=n&1?0xEDB88320^(n>>>1):n>>>1; return n; });
+async function entry(name,blob){ let c=-1; for(const b of new Uint8Array(await blob.arrayBuffer())) c=CRC[(c^b)&255]^(c>>>8); return {name,blob,crc:~c>>>0,size:blob.size}; }
 function zip(files){ const parts=[],dir=[],enc=new TextEncoder(),now=new Date(),D=(now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate(),Tm=now.getHours()<<11|now.getMinutes()<<5; let off=0,ds=0;
-  for(const f of files){ let c=-1; for(const b of f.data) c=CRC[(c^b)&255]^(c>>>8); c=~c>>>0; const nm=enc.encode(f.name),L=f.data.length;
+  for(const f of files){ const c=f.crc,nm=enc.encode(f.name),L=f.size;
     const hd=(sig,ex)=>{ const v=new DataView(new ArrayBuffer(ex?46:30)); let p=0; const u2=x=>{v.setUint16(p,x,true);p+=2},u4=x=>{v.setUint32(p,x,true);p+=4}; u4(sig); if(ex)u2(20); u2(20);u2(0);u2(0);u2(Tm);u2(D);u4(c);u4(L);u4(L);u2(nm.length);u2(0); if(ex){u2(0);u2(0);u2(0);u4(0);u4(off);} return v.buffer; };
-    dir.push(hd(0x02014b50,1),nm); ds+=46+nm.length; parts.push(hd(0x04034b50,0),nm,f.data); off+=30+nm.length+L; }
+    dir.push(hd(0x02014b50,1),nm); ds+=46+nm.length; parts.push(hd(0x04034b50,0),nm,f.blob); off+=30+nm.length+L; }
   const v=new DataView(new ArrayBuffer(22)); v.setUint32(0,0x06054b50,true); v.setUint16(8,files.length,true); v.setUint16(10,files.length,true); v.setUint32(12,ds,true); v.setUint32(16,off,true); return new Blob([...parts,...dir,v.buffer],{type:'application/zip'}); }
 $('#saveZipBtn').onclick=async()=>{ if(S.busy||!S.picks) return; await navIdle(); S.busy=true; S.cancel=false; updateUI(); let z=null; const n=S.picks.length;
-  try{ const [c,x]=canvasOf(S.src.W,S.src.H),out=[],ext=$('#fmt').value; for(let k=0;k<n;k++){ await S.src.draw(S.picks[k],x,c.width,c.height); out.push({name:`${S.src.base}_frame${S.picks[k]+1}.${ext}`,data:new Uint8Array(await (await encode(c)).arrayBuffer())}); await step((k+1)/n,`Packing shot ${k+1} of ${n}`); } z=zip(out); status('Set ready to save.'); }catch(e){ fail(e,'Packing'); }
+  try{ const [c,x]=canvasOf(S.src.W,S.src.H),out=[],ext=$('#fmt').value; for(let k=0;k<n;k++){ await S.src.draw(S.picks[k],x,c.width,c.height); out.push(await entry(`${S.src.base}_frame${S.picks[k]+1}.${ext}`,await encode(c))); await step((k+1)/n,`Packing shot ${k+1} of ${n}`); } z=zip(out); status('Set ready to save.'); }catch(e){ fail(e,'Packing'); }
   finish(); if(z) saveBlob(z,`${S.src.base}_best${n}.zip`); };
 
 /* ---------- video ---------- */
@@ -971,11 +1013,11 @@ async function makeVideo(){
     const cfg=await pickCodec(W,H,fps),vp=cfg.codec[0]==='v',M=window.Mp4Muxer,mux=new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:vp?'vp9':'avc',width:W,height:H,frameRate:fps},fastStart:'in-memory'}); let err=null;
     enc=new VideoEncoder({output:(a,b)=>mux.addVideoChunk(a,b),error:e=>err=e}); enc.configure(cfg);
     resultCanvas.width=W; resultCanvas.height=H; setView('result');
-    let t=0; const emit=async()=>{ if(err) throw err; backdrop(pc); out.drawImage(pc,ox,oy); const f=new VideoFrame(oc,{timestamp:Math.round(t*1e6/fps),duration:Math.round(1e6/fps)}); enc.encode(f,{keyFrame:t%60===0}); f.close(); t++; while(enc.encodeQueueSize>6) await sleep(4); };
+    let t=0; const emit=async()=>{ if(err) throw err; backdrop(pc); out.drawImage(pc,ox,oy); if(FIN.x||FIN.c||FIN.s) out.putImageData(applyFinish(out.getImageData(0,0,W,H)),0,0); const f=new VideoFrame(oc,{timestamp:Math.round(t*1e6/fps),duration:Math.round(1e6/fps)}); enc.encode(f,{keyFrame:t%60===0}); f.close(); t++; while(enc.encodeQueueSize>6) await sleep(4); };
     const prog=k=>step(.5+.48*(k+1)/main,`Filming ${k+1} of ${main}`),view=()=>show(()=>rctx.drawImage(oc,0,0));
     const im=new ImageData(w,h); let last=-1;
-    if(mode==='avg'||mode==='lighten'){ const A=new (mode==='avg'?Average:Lighten)(w*h),extra=still.filter(i=>prep.M(i)); let e=0;
-      for(let k=0;k<main;k++){ const i=use[k]; let dirty=false; const add=async j=>{ await R.draw(j,x); A.add(x.getImageData(0,0,w,h).data); dirty=true; }; if(mode==='lighten') while(e<extra.length&&extra[e]<i){ if(extra[e]>last) await add(extra[e]); e++; } if(i!==last) await add(i); last=i; if(dirty){ A.out(im.data); px.putImageData(im,0,0); } await emit(); view(); await prog(k); } }
+    if(BLEND[mode]){ const extra=still.filter(i=>prep.M(i)),A=new BLEND[mode](w*h,new Set([...use,...extra]).size); let e=0;
+      for(let k=0;k<main;k++){ const i=use[k]; let dirty=false; const add=async j=>{ await R.draw(j,x); A.add(x.getImageData(0,0,w,h).data); dirty=true; }; if(mode!=='avg') while(e<extra.length&&extra[e]<i){ if(extra[e]>last) await add(extra[e]); e++; } if(i!==last) await add(i); last=i; if(dirty){ A.out(im.data); px.putImageData(im,0,0); } await emit(); view(); await prog(k); } }
     else if(mode==='median'){ const cp=await cleanPlate(R,spread(prep.frames,15),.3,.5,'Finding the empty place…'),[cc,cx]=canvasOf(w,h); cx.putImageData(cp,0,0); const [mc,mk]=canvasOf(w,h);
       for(let k=0;k<main;k++){ if(use[k]!==last){ await R.draw(use[k],x); last=use[k]; } px.drawImage(c,0,0); const p=clamp((k/main-.28)/.6,0,1),e=p*p*(3-2*p); if(p>0){ const soft=w*.12,X=-soft+e*(w+2*soft); mk.globalCompositeOperation='source-over'; mk.clearRect(0,0,w,h); mk.drawImage(cc,0,0); mk.globalCompositeOperation='destination-in'; const g=mk.createLinearGradient(X-soft,0,X,0); g.addColorStop(0,'#000'); g.addColorStop(1,'transparent'); mk.fillStyle=g; mk.fillRect(0,0,w,h); px.drawImage(mc,0,0); if(p<1){ const l=px.createLinearGradient(X-soft*.8,0,X,0); l.addColorStop(0,'rgba(255,255,255,0)'); l.addColorStop(.5,'rgba(255,255,255,.35)'); l.addColorStop(1,'rgba(255,255,255,0)'); px.fillStyle=l; px.fillRect(0,0,w,h); } } await emit(); view(); await prog(k); } }
     else if(mode==='echo'){ const P=await echoPlan(R,prep.frames,+$('#echoN').value,.3,.5),base=new Uint8ClampedArray(P.bg.data),cover=new Uint8Array(w*h); let e=0; const n=P.pick.length,lay=async()=>{ const q=P.pick[e]; await R.draw(q.i,x); stamp(base,x.getImageData(0,0,w,h).data,P.bg.data,cover,w,h,q.K,ghost(e,n)); e++; last=-1; };
@@ -1008,8 +1050,52 @@ async function saveBlob(blob,filename){
 async function saveCanvas(canvas,name){ try{ saveBlob(await encode(canvas),`${name}.${$('#fmt').value}`); }catch(e){ fail(e,'Saving'); } }
 $('#saveFrameBtn').onclick=async()=>{ if(!S.src) return; await navIdle(); saveCanvas(frameCanvas,`${S.src.base}_frame${pad(S.cur+1,String(S.src.count).length)}`); };
 const tag=()=>S.result.name.toLowerCase().replace(/ /g,'');
-$('#saveResultBtn').onclick=()=>{ if(S.result) saveCanvas(resultCanvas,`${S.src.base}_${tag()}`); };
+$('#saveResultBtn').onclick=()=>{ if(!S.result) return; clearTimeout(finT); rctx.putImageData(applyFinish(S.result.base),0,0); const a=+$('#crop').value; if(!a){ saveCanvas(resultCanvas,`${S.src.base}_${tag()}`); return; }
+  const r=cropRect(resultCanvas.width,resultCanvas.height,a),[c,x]=canvasOf(r.w,r.h); x.drawImage(resultCanvas,r.x,r.y,r.w,r.h,0,0,r.w,r.h); saveCanvas(c,`${S.src.base}_${tag()}_${{1:'1x1',.8:'4x5',.5625:'9x16',1.7778:'16x9'}[a]}`); };
 $('#saveVideoBtn').onclick=()=>{ if(S.vblob) saveBlob(S.vblob,`${S.src.base}_${tag()}.mp4`); };
+
+/* ---------- finishing: exposure, contrast, saturation, crop ---------- */
+const FIN={x:0,c:0,s:0}; let finT=null;
+function cropRect(W,H,a){ let w=W,h=Math.round(W/a); if(h>H){ h=H; w=Math.round(H*a); } return {x:Math.round((W-w)/2),y:Math.round((H-h)/2),w,h}; }
+function applyFinish(src){ const out=new ImageData(new Uint8ClampedArray(src.data),src.width,src.height),d=out.data; if(!FIN.x&&!FIN.c&&!FIN.s) return out;
+  const ex=Math.pow(2,FIN.x),ct=(FIN.c+100)/100,sa=(FIN.s+100)/100,T=new Float32Array(256); for(let i=0;i<256;i++) T[i]=(DEL[Math.min(65535,LIN[i]*ex)|0]-128)*ct+128;
+  for(let i=0;i<d.length;i+=4){ const r=T[d[i]],g=T[d[i+1]],b=T[d[i+2]],L=.299*r+.587*g+.114*b; d[i]=L+(r-L)*sa; d[i+1]=L+(g-L)*sa; d[i+2]=L+(b-L)*sa; } return out; }
+for(const [id,k] of [['fx','x'],['fc','c'],['fs','s']]) $('#'+id).addEventListener('input',e=>{ const v=+e.target.value; FIN[k]=v; $('#'+id+'o').textContent=(v>0?'+':'')+v; clearTimeout(finT); finT=setTimeout(()=>{ if(S.result&&S.result.base&&!S.busy) rctx.putImageData(applyFinish(S.result.base),0,0); },40); });
+function resetFinish(){ FIN.x=FIN.c=FIN.s=0; for(const i of ['fx','fc','fs']){ $('#'+i).value=0; $('#'+i+'o').textContent='0'; } $('#crop').value='0'; if(S.result&&S.result.base) rctx.putImageData(S.result.base,0,0); cropBox(); }
+$('#resetFin').onclick=resetFinish;
+function cropBox(){ const a=+$('#crop').value,el=$('#cropbox'),on=a&&S.view==='result'&&S.result&&S.result.base&&!S.busy; el.hidden=!on; if(!on) return;
+  const W=resultCanvas.width,H=resultCanvas.height,bw=resultCanvas.clientWidth,bh=resultCanvas.clientHeight,k=Math.min(bw/W,bh/H),r=cropRect(W,H,a),ox=resultCanvas.offsetLeft+(bw-W*k)/2,oy=resultCanvas.offsetTop+(bh-H*k)/2;
+  el.style.cssText=`left:${ox+r.x*k}px;top:${oy+r.y*k}px;width:${r.w*k}px;height:${r.h*k}px`; }
+$('#crop').addEventListener('change',()=>{ setView('result'); }); const cropRO=new ResizeObserver(cropBox); cropRO.observe($('#well'));
+
+/* ---------- export many frames ---------- */
+const range=()=>Array.from({length:S.outF-S.inF+1},(_,k)=>S.inF+k);
+$('#sheetBtn').onclick=async()=>{ const src=S.src; if(!src||S.busy) return; await navIdle(); S.busy=true; S.cancel=false; updateUI(); progress(0); let blob=null;
+  try{ const want=+$('#sheetN').value,f=spread(range(),want),n=f.length,cols=Math.min(n,src.W>=src.H?{12:4,20:5,30:6,48:8}[want]:{12:6,20:7,30:8,48:10}[want]),rows=Math.ceil(n/cols),P=40,G=16,L=32,cw=Math.floor((3000-P*2-G*(cols-1))/cols),ch=Math.round(cw*src.H/src.W),[c,x]=canvasOf(P*2+cols*cw+(cols-1)*G,P*2+104+rows*(ch+L)+(rows-1)*G),wd=String(src.count).length;
+    await Promise.race([document.fonts.ready,sleep(1500)]); x.fillStyle='#0F2D57'; x.fillRect(0,0,c.width,c.height); x.textBaseline='top'; x.fillStyle='#EEF4FA'; x.font='700 40px Unbounded, "Arial Black", sans-serif'; x.fillText(src.name,P,P,c.width-P*2);
+    x.fillStyle='#A3BAD6'; x.font='500 24px "JetBrains Mono", monospace'; x.fillText(`${n} frames · ${timecode(S.inF)} to ${timecode(S.outF)} · ${src.W}×${src.H} · ${src.fps} fps`,P,P+56,c.width-P*2);
+    const [t,tx]=canvasOf(cw,ch),fs=Math.max(13,Math.min(20,cw/15)); for(let k=0;k<n;k++){ const X=P+(k%cols)*(cw+G),Y=P+104+Math.floor(k/cols)*(ch+L+G); await src.draw(f[k],tx,cw,ch); x.drawImage(t,X,Y); x.font=`500 ${fs}px "JetBrains Mono", monospace`; x.fillStyle='#F6C744'; x.fillText(pad(f[k]+1,wd),X,Y+ch+7); x.fillStyle='#A3BAD6'; x.textAlign='right'; x.fillText(timecode(f[k]),X+cw,Y+ch+7); x.textAlign='left'; await step((k+1)/n,`Placing frame ${k+1} of ${n}`); }
+    blob=await encode(c); status(`Contact sheet ready: ${n} frames, ${c.width}×${c.height}.`); }catch(e){ fail(e,'The contact sheet'); }
+  finish(); if(blob) saveBlob(blob,`${src.base}_contactsheet.${$('#fmt').value}`); };
+const ZIPMAX=1500, zipList=()=>{ const n=+$('#zipN').value,f=range(); return n?spread(f,n):f.slice(0,ZIPMAX); };
+$('#zipBtn').onclick=async()=>{ const src=S.src; if(!src||S.busy) return; await navIdle(); const f=zipList(),n=f.length,wd=String(src.count).length; S.busy=true; S.cancel=false; updateUI(); progress(0); let z=null;
+  try{ const [c,x]=canvasOf(src.W,src.H),out=[]; let size=0; for(let k=0;k<n;k++){ await src.draw(f[k],x,src.W,src.H); const b=await encode(c); size+=b.size; if(size>3.5e9) throw say('That is over 3.5 GB. Choose JPEG or fewer frames.'); out.push(await entry(`${src.base}_frame${pad(f[k]+1,wd)}.${$('#fmt').value}`,b)); await step((k+1)/n,`Saving frame ${k+1} of ${n} · ${(size/1e6).toFixed(0)} MB`); }
+    z=zip(out); status(`ZIP ready: ${n} frames, ${(z.size/1e6).toFixed(0)} MB.`); }catch(e){ fail(e,'The ZIP'); }
+  finish(); if(z) saveBlob(z,`${src.base}_frames.zip`); };
+
+/* ---------- play ---------- */
+function playIcon(){ $('#playIco').setAttribute('d',S.playing?'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z':'M7 5v14l11-7z'); $('#play').setAttribute('aria-label',S.playing?'Pause':'Play'); }
+function stopPlay(){ if(S.playing){ S.playing=false; playIcon(); } }
+async function startPlay(){ if(!S.src||S.busy||S.playing) return; const src=S.src; while(navRunning) await sleep(16); S.playing=true; playIcon(); setView('frame'); if(S.cur>=S.outF||S.cur<S.inF) S.cur=S.inF; const from=S.cur,t0=performance.now(); let done; S.playDone=new Promise(r=>done=r);
+  try{ while(S.playing&&S.src===src){ const i=Math.min(S.outF,from+Math.floor((performance.now()-t0)/1000*src.fps)); if(i!==S.cur||i===from){ S.cur=i; await src.draw(i,fctx,frameCanvas.width,frameCanvas.height); updateUI(); } if(i>=S.outF) break; await breathe(); } }catch(e){}
+  S.playing=false; playIcon(); done(); }
+$('#play').onclick=()=>S.playing?stopPlay():startPlay();
+document.addEventListener('keydown',e=>{ if(e.key===' '&&!/^(BUTTON|INPUT|SELECT|A|VIDEO)$/.test(e.target.tagName)){ e.preventDefault(); S.playing?stopPlay():startPlay(); } });
+
+/* ---------- install ---------- */
+let instEvt=null; addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); instEvt=e; $('#inst').hidden=false; });
+addEventListener('appinstalled',()=>{ $('#inst').hidden=true; toast('Framestack is on your home screen'); });
+$('#inst').onclick=async()=>{ if(!instEvt) return; instEvt.prompt(); try{ await instEvt.userChoice; }catch(e){} instEvt=null; $('#inst').hidden=true; };
 
 /* ---------- effect picker ---------- */
 function syncMode(){ const m=modeVal(); document.querySelectorAll('[data-for]').forEach(e=>e.hidden=!e.dataset.for.split(' ').includes(m)); $('#modeHint').textContent=MODES[m].hint; $('#stackBtn').textContent=MODES[m].go; updateUI(); }
@@ -1017,7 +1103,7 @@ let modeQ=0; async function modeChanged(){ syncMode(); const q=++modeQ; while(S.
 document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',modeChanged));
 function syncFit(){ $('#posField').hidden=$('#vFit').value!=='fill'||$('#vShape').value==='orig'; }
 $('#vFit').addEventListener('change',syncFit); $('#vShape').addEventListener('change',syncFit);
-for(const i of ['step','sliceN','echoN','bestN']) $('#'+i).addEventListener('change',updateUI);
+for(const i of ['step','sliceN','echoN','bestN','zipN','fmt']) $('#'+i).addEventListener('change',updateUI);
 if(PHONE) $('#size').value='1920';
 
 /* ---------- resize ---------- */
