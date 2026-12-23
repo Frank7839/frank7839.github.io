@@ -461,7 +461,7 @@ footer .foot-links a:hover{border-bottom-color:var(--mustard);color:var(--mustar
 
 <script>
 /* ---------- content ---------- */
-const CONTACT=[{k:"WhatsApp",v:"+91 80193 11553",href:"https://wa.me/918019311553?text=Hi%20Frankie%2C%20I%20have%20a%20project%20in%20mind."}];
+const CONTACT=[{k:"WhatsApp",v:"+91 93915 71968",href:"https://wa.me/919391571968?text=Hi%20Frankie%2C%20I%20have%20a%20project%20in%20mind."}];
 const APPS=[
  {id:"chordsmith",name:"Chordsmith",tag:"Web app · Musicians",desc:"A free songwriting studio for chords, progressions, lyrics and instrument shapes. Songs in English, Hindi or Telugu, and it installs like a phone app.",url:"https://frank7839.github.io/chordsmith",act:"Open app",feat:true,gx:0,gy:0,h:4.4,c:["#e8b23a","#c8921f","#f6d27a"]},
  {id:"radar",name:"Photo Contest Radar",tag:"Tracker · Photographers",desc:"Finds open photography competitions worldwide, with a country filter and each contest's rules in a fold-out panel.",url:"https://photo-contest-radar.franklin160371.workers.dev",act:"Open app",gx:3,gy:0,h:3.2,c:["#d6452f","#a9321f","#ee7a62"]},
@@ -620,7 +620,7 @@ CONTACT.forEach((c,i)=>{const r=document.createElement("div");r.className="row";
   b.addEventListener("click",()=>{const ok=()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)},sel=()=>{const s=getSelection(),g=document.createRange();g.selectNodeContents(v);s.removeAllRanges();s.addRange(g);b.textContent="Selected";setTimeout(()=>b.textContent="Copy",1500)};try{navigator.clipboard.writeText(c.v).then(ok,sel)}catch(e){sel()}});
   rows.append(r)});
 </script>
-<div class="dock" id="dock"><a class="q" href="https://forms.gle/uVM62EsfMTJfGq5U7" target="_blank" rel="noopener">Get a quote ↗</a><a class="w" href="https://wa.me/918019311553?text=Hi%20Frankie%2C%20I%20have%20a%20project%20in%20mind." target="_blank" rel="noopener">WhatsApp ↗</a></div>
+<div class="dock" id="dock"><a class="q" href="https://forms.gle/uVM62EsfMTJfGq5U7" target="_blank" rel="noopener">Get a quote ↗</a><a class="w" href="https://wa.me/919391571968?text=Hi%20Frankie%2C%20I%20have%20a%20project%20in%20mind." target="_blank" rel="noopener">WhatsApp ↗</a></div>
 <script>
 /* ---------- reels: tap to play, one at a time ---------- */
 (()=>{
@@ -684,6 +684,8 @@ CONTACT.forEach((c,i)=>{const r=document.createElement("div");r.className="row";
   const slab=new THREE.Mesh(new THREE.BoxGeometry(8.3,.45,8.3),new THREE.MeshStandardMaterial({color:0x1f2e52,roughness:.9}));slab.position.y=-.226;slab.receiveShadow=true;scene.add(slab);
   const std=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
 
+  /* three.js loaders call fetch(new Request(...)); the artifact viewer's fetch can't pass a Request object on, so hand it the URL and options instead. */
+  if(window.fetch&&!window.fetch.__req){const f0=window.fetch;const f1=function(i,o){if(typeof Request!=="undefined"&&i instanceof Request){const init={method:i.method,headers:Object.fromEntries(i.headers.entries()),credentials:i.credentials,cache:i.cache,redirect:i.redirect};return f0.call(window,i.url,Object.assign(init,o||{}))}return f0.call(window,i,o)};f1.__req=1;window.fetch=f1}
   const loader=new THREE.GLTFLoader(),cache={};
   const load=u=>cache[u]||(cache[u]=new Promise((ok,no)=>loader.load(u,g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});ok(g.scene)},undefined,no)));
   const C=n=>"city/"+n+".json",R=n=>"race/"+n+".json";
