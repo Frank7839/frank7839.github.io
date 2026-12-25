@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Framestack · turn video into one photo</title>
-<meta name="description" content="Turn a video clip into a photo no single shot could take: handheld long exposures, light trails, echo shots and time slices, plus short reels, contact sheets and frame exports. Runs in your browser; nothing is uploaded.">
+<meta name="description" content="Turn a video clip into a photo no single shot could take: handheld long exposures, light trails, echo shots and time slices, plus short reels, contact sheets and frame exports. Crowd mode builds one picture of everyone who passed a spot from a set of photos. Runs in your browser; nothing is uploaded.">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0F2D57">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -149,7 +149,8 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:42px;padding:
 </style></head><body>
 <div class="wrap">
   <header>
-    <div class="brand"><h1>Framestack</h1><span class="tag">Turn a video clip into a photo no single shot could take.</span></div>
+    <div class="brand"><h1>Framestack</h1><span class="tag">Make a photo no single shot could take.</span></div>
+    <div class="tool" role="group" aria-label="What do you have?"><button id="toolVideo" aria-pressed="true">Video</button><button id="toolCrowd" aria-pressed="false">Crowd</button></div>
     <input type="file" id="file" accept="video/*" class="sr">
     <button id="inst" hidden>Install app</button>
     <label for="file" class="btn primary" id="openBtn">Open video</label>
@@ -324,6 +325,8 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:42px;padding:
       </div>
     </aside>
   </main>
+  <link rel="stylesheet" href="crowd.css">
+  <section id="crowd" hidden aria-label="Crowd"></section>
 </div>
 
 <div class="drop" id="drop" hidden><div>Drop video to open</div></div>
@@ -1204,5 +1207,6 @@ let rzT; new ResizeObserver(()=>{ clearTimeout(rzT); rzT=setTimeout(async()=>{ i
 syncMode();
 useSource(SAMPLE[MODES[modeVal()].sample]());
 </script>
+<script src="crowd.js"></script>
 <script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body></html>
