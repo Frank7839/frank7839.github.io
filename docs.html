@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Frankie Studio · App Docs</title>
-<meta name="description" content="How each of Frankie's five live apps works: what it does, how to use it, what happens behind the scenes, and where your data goes.">
+<meta name="description" content="How each of Frankie's seven live apps works: what it does, how to use it, what happens behind the scenes, and where your data goes.">
 <meta name="theme-color" content="#1b2a4a">
 <link rel="canonical" href="https://frank7839.github.io/docs.html">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -169,7 +169,7 @@ footer a{color:var(--mustard)}
   <div class="grid-bg" aria-hidden="true"></div>
   <div class="stamp" aria-hidden="true"></div><div class="stamp2" aria-hidden="true"></div>
   <div class="in">
-    <div class="kicker">Documentation · 5 live apps</div>
+    <div class="kicker">Documentation · 7 live apps</div>
     <h1>How every app works.</h1>
     <p>For each app: what it's for, how to use it step by step, what happens behind the scenes after you tap a button, where your data goes, and its known limits. Everything here is written in plain words, with no sign-up needed.</p>
     <div class="search" role="search">
@@ -325,7 +325,7 @@ const APPS=[
     <tr><td>public/sw.js</td><td>Service worker for install and offline use.</td></tr>
     <tr><td>manifest.webmanifest</td><td>Install settings, including Android "share to Truecrop".</td></tr>
   </table>
-  <p style="margin-top:14px">Why the snap? A JPEG is stored as 8×8 (or 16×16) pixel blocks. Cutting exactly on those block edges lets Truecrop keep the original compressed data untouched, which is what makes the crop lossless. Output is always sRGB, and orientation and size tags are corrected after cropping.</p>`,
+  <p style="margin-top:14px">Why the snap? A JPEG is stored as 8×8 (or 16×16) pixel blocks. Cutting exactly on those block edges lets Truecrop keep the original compressed data untouched, which is what makes the crop lossless. Output is always sRGB, and orientation and size tags are corrected after cropping.</p><p>Each photo is opened once into a small preview for the screen, so adding several large photos stays quick. Saving always uses the original file.</p>`,
   privacy:`<ul><li>Photos never leave your device. There's no upload and no server processing.</li><li>No AI and no paid API.</li><li>Works offline after the first visit.</li></ul>`,
   limits:`<ul><li>The top and left crop edges snap to the JPEG's 8 or 16 px grid in lossless mode.</li><li>Progressive JPEGs (exported by some editing apps) can't be cut losslessly. Truecrop says so and re-saves once.</li><li>Resizing always re-saves, because the pixels change.</li><li>Enlarging can't add real detail, so you get a warning.</li><li>On phones, files over about 16 MP may be slow or fail when re-saving at full size. A 26 MP resize took about 12 s in testing.</li></ul>`},
 {
@@ -337,7 +337,7 @@ const APPS=[
   overview:`<p>Framestack treats a video clip as a stack of photos. It lines up handheld frames, then blends, repeats or slices them into one image. It can also pick the best frames for you, or turn the effect into a short video for reels.</p>
   <div class="cols">
     <div class="box"><h5>Blend</h5><ul><li><b>Long exposure</b>: silky water, blurred crowds, cleaner low light</li><li><b>Light trails</b>: car lights, stars, fireworks</li><li><b>Comet trails</b>: light trails that fade out behind the moving light</li><li><b>Clean plate</b>: removes people and cars passing through</li><li><b>Darken</b>: removes passing headlights, flashes and bright specks</li></ul></div>
-    <div class="box"><h5>Create</h5><ul><li><b>Fireworks</b>: merges 3 to 20 separate bursts, or your own best shots, into one sky. Also works for lightning and light painting</li><li><b>Echo shot</b>: 3 to 14 copies of a moving subject, solid or as a fading trail</li><li><b>Time slice</b>: strips from different moments in one photo, in four directions, with clean or melted edges</li><li><b>Steady handheld</b>: lines frames up before blending, so a tripod is optional</li></ul></div>
+    <div class="box"><h5>Create</h5><ul><li><b>Fireworks</b>: merges 3 to 20 separate bursts, or your own best shots, into one sky. Also works for lightning and light painting</li><li><b>Echo shot</b>: 3 to 14 copies of a moving subject, solid or as a fading trail</li><li><b>Time slice</b>: strips from different moments in one photo, in four directions, with clean or melted edges</li><li><b>Crowd</b>: everyone who passed one spot, in a single picture. Add photos taken from the same place, then tap people to add or remove them</li><li><b>Steady handheld</b>: lines frames up before blending, so a tripod is optional</li></ul></div>
     <div class="box"><h5>Pick and save</h5><ul><li><b>Contact sheet</b>: the exact set from Best shots, or 12, 20, 32 or 48 new ones (or evenly spaced frames), with your finished effect or the sharpest frame shown large</li><li><b>Save many frames</b>: your best shots, your sharpest frames, the frames on your contact sheet, all frames, or an even spread, as separate photos (up to 60) or one ZIP</li><li><b>Best shots</b>: 5, 10, 15 or 20 sharp frames that look different from each other, saved as one contact sheet or a ZIP</li><li><b>Find sharpest</b>: checks every frame and shows the five sharpest moments as pictures, or step through frame by frame</li><li>Images as PNG or JPEG, up to full video resolution, saved under a name you choose</li><li>MP4 video in 9:16, 4:5, 1:1, 16:9 or the clip's own shape</li></ul></div>
   </div>`,
   steps:[
@@ -356,9 +356,9 @@ const APPS=[
     ["device","Saved to your device","As a PNG, JPEG, ZIP or MP4."]
   ],
   under:`<p>Framestack is a single web page served from GitHub Pages, with two open-source libraries stored next to it. All decoding, steadying, blending and video writing happens in the page, so it needs no server. If the decoder can't open a clip, the page falls back to the browser's own video player, which is slower.</p>
-  <table class="files"><tr><td>framestack/index.html</td><td>The whole app: filmstrip, steadying, effects, best shots and export.</td></tr><tr><td>framestack/lib/mediabunny.min.mjs</td><td>Reads video files frame by frame (MPL-2.0).</td></tr><tr><td>framestack/lib/mp4-muxer.js</td><td>Writes the MP4 file (MIT).</td></tr><tr><td>framestack/sw.js</td><td>Service worker that makes the app installable and lets it work offline.</td></tr></table>`,
+  <table class="files"><tr><td>framestack/index.html</td><td>The whole app: filmstrip, steadying, effects, best shots and export.</td></tr><tr><td>framestack/crowd.js</td><td>Crowd mode: finds the people and moving things in a set of photos and builds the picture.</td></tr><tr><td>framestack/lib/mediabunny.min.mjs</td><td>Reads video files frame by frame (MPL-2.0).</td></tr><tr><td>framestack/lib/mp4-muxer.js</td><td>Writes the MP4 file (MIT).</td></tr><tr><td>framestack/sw.js</td><td>Service worker that makes the app installable and lets it work offline.</td></tr></table>`,
   privacy:`<ul><li>Your video never leaves your device. No upload, no server, no AI.</li><li>Your videos and results are not kept after you close the app. Only the app itself is stored, so it can open offline.</li></ul>`,
-  limits:`<ul><li>Steady handheld corrects normal hand shake and trims the edges slightly. It can't fix walking shots or a camera that travels.</li><li>Echo shot needs a subject that moves across a fairly still background. Someone moving on the spot will overlap. Lock exposure and focus for the cleanest result.</li><li>Clean plate keeps anyone who stands still for most of the range.</li><li>Exported videos have no sound.</li><li>A ZIP holds up to 1,500 frames. Choose JPEG for long clips, because full-size PNG files add up quickly.</li><li>Video export needs an up-to-date Chrome, Edge or Safari.</li><li>HEVC videos (the default on many phones) may not open in some browsers. An H.264 MP4 copy works everywhere.</li><li>Long 4K ranges can be slow or run out of memory on a phone. Choose 1920 px if that happens.</li><li>Many photo contests don't accept composite images, so check the rules before entering an Echo shot, Clean plate or Time slice.</li></ul>`
+  limits:`<ul><li>Steady handheld corrects normal hand shake and trims the edges slightly. It can't fix walking shots or a camera that travels.</li><li>Echo shot needs a subject that moves across a fairly still background. Someone moving on the spot will overlap. Lock exposure and focus for the cleanest result.</li><li>Crowd reads JPG, PNG and WebP photos, not RAW, and needs them all taken from the same spot.</li><li>Clean plate keeps anyone who stands still for most of the range.</li><li>Exported videos have no sound.</li><li>A ZIP holds up to 1,500 frames. Choose JPEG for long clips, because full-size PNG files add up quickly.</li><li>Video export needs an up-to-date Chrome, Edge or Safari.</li><li>HEVC videos (the default on many phones) may not open in some browsers. An H.264 MP4 copy works everywhere.</li><li>Long 4K ranges can be slow or run out of memory on a phone. Choose 1920 px if that happens.</li><li>Many photo contests don't accept composite images, so check the rules before entering an Echo shot, Crowd, Clean plate or Time slice.</li></ul>`
 },
 {
   id:"kahi",name:"Kahi",icon:"क",color:"#a84a62",
@@ -390,17 +390,89 @@ const APPS=[
   <table class="files"><tr><td>public/index.html</td><td>The whole app: photo placement, fonts, words library and export.</td></tr><tr><td>public/sw.js</td><td>Service worker for install, offline use and photos shared from the Gallery.</td></tr></table>`,
   privacy:`<ul><li>Your words library is saved on your phone only. Nobody else can see it.</li><li>Without AI, photos never leave your device.</li><li>If you add your own Gemini key, the photo is sent to Google so the AI can read it and write new lines. The key stays on your device and is sent only to Google.</li></ul>`,
   limits:`<ul><li>Clearing your browser data deletes your library, so export a copy first.</li><li>Busy photos with no empty space are hard to write on.</li><li>Offline, only fonts you've already used are available.</li><li>iPhones can't share a photo from the Photos app into Kahi. Open Kahi and tap Choose a photo instead.</li></ul>`
+},
+{
+  id:"seamline",name:"Seamline",icon:"▥",color:"#a84a24",
+  tagline:"Make Instagram carousels that swipe as one continuous picture.",
+  url:"https://seamline.franklin160371.workers.dev/",
+  tags:["Instagram","Design","No upload"],
+  facts:{"Runs on":"Cloudflare Worker","AI":"None","Account":"Not needed","Install":"Yes, works offline"},
+  overview:`<p>Seamline gives you one long canvas. You place photos, video clips, text and stickers across it, and it cuts the canvas into 2 to 20 slides. When people swipe the post, it reads as one picture.</p>
+  <div class="cols">
+    <div class="box"><h5>Start</h5><ul><li>40 layouts with previews, in seven groups: everyday, photography, stories, travel, love, celebrations and business</li><li>Slides in 4:5, 1:1 or 3:4</li><li>Save your own layouts with empty photo boxes</li></ul></div>
+    <div class="box"><h5>Design</h5><ul><li>Photos and video clips with crop, frames and stickers</li><li>Camera RAW files, such as Fujifilm RAF, DNG, CR3, NEF and ARW</li><li>Text with Hindi and Telugu fonts, drawing, tapes, shapes and 72 stickers</li><li>One film look and grain across every slide</li></ul></div>
+    <div class="box"><h5>Check and export</h5><ul><li>A warning when text sits on a cut, and a swipe preview</li><li>JPG or PNG slides, silent MP4 for video slides, a ZIP or one panorama</li><li>Share straight to Instagram on Android</li><li>Caption box with character and hashtag counters</li></ul></div>
+  </div>`,
+  steps:[
+    ["Pick a layout or start blank","Open Layouts to choose a starter, or tap Start blank in Media."],
+    ["Add your media","Tap Add photos or videos, or Add RAW files. Pick several at once to spread them across slides."],
+    ["Arrange","Drag, pinch and rotate. Dashed lines show where the slides will be cut."],
+    ["Add text and elements","Use Text, Draw and Elements. Canvas changes the slide shape, count and background."],
+    ["Match the look","Open Look to put one film look on every photo and clip."],
+    ["Preview","Swipe through the post as your followers will see it."],
+    ["Export","Save the slides, or on Android share them straight to Instagram."]
+  ],
+  flow:[
+    ["you","You add photos and clips",""],
+    ["device","Opened in your browser","RAW files are read on your device too. Nothing is uploaded."],
+    ["device","Carousel saved as you work","It stays in this browser's storage."],
+    ["device","Canvas cut into slides","Each slide is drawn at full size, and video slides are written as MP4 on your device."],
+    ["device","Saved or shared","As separate files, a ZIP, or through the phone's share sheet."]
+  ],
+  under:`<p>Seamline is one web page served by a Cloudflare Worker, with no server code behind it. Libraries are stored next to the page, and fonts come from Google Fonts.</p>
+  <table class="files"><tr><td>index.html</td><td>The whole app: canvas, layouts, text, stickers and export.</td></tr><tr><td>lib/raw-worker.js</td><td>Reads camera RAW files, built from LibRaw (LGPL 2.1).</td></tr><tr><td>lib/mp4-muxer</td><td>Writes MP4 files for video slides (MIT).</td></tr><tr><td>lib/jszip</td><td>Packs all slides into a ZIP (MIT).</td></tr><tr><td>sw.js</td><td>Service worker for install and offline use.</td></tr></table>`,
+  privacy:`<ul><li>Photos, clips and carousels stay on your device. There's no upload and no account.</li><li>Clearing your browser data deletes saved carousels. Use Back up everything in My carousels to keep a copy.</li><li>Carousels don't sync between devices. Save a project file to move one.</li></ul>`,
+  limits:`<ul><li>The latest Chrome works best. Some Safari versions don't support the film looks.</li><li>Video export needs an up-to-date browser. Without it, photo slides still export.</li><li>Exported video slides have no sound.</li><li>On Windows, the share panel can shuffle the slide order, so check it in Instagram before posting.</li><li>Offline, only fonts you've already used are available.</li></ul>`
+},
+{
+  id:"moonbook",name:"Moonbook",icon:"☾",color:"#3f527f",
+  tagline:"A map and moon planner for photographers.",
+  url:"https://moonbook.franklin160371.workers.dev/",
+  tags:["Photography","Planning","Installable"],
+  facts:{"Runs on":"Cloudflare Worker","AI":"None","Account":"Not needed","Install":"Yes. Map and weather need internet"},
+  overview:`<p>Moonbook answers two questions: where should I shoot, and when? Its map finds photo spots around you and shows where the sun and moon will be. Its night planner picks the evenings worth going out for the moon, with camera settings to start from.</p>
+  <div class="cols">
+    <div class="box"><h5>Map</h5><ul><li>Photo spots nearby, with photos others took there and their camera settings</li><li>Sun and moon directions, golden and blue hour, and cloud</li><li>Your own photos as pins</li><li>Save spots and get directions</li></ul></div>
+    <div class="box"><h5>Moon planner</h5><ul><li>The next great nights, and what to shoot on each</li><li>Best time, height and direction, with the sky forecast</li><li>Moon shot: when the moon lines up with a landmark, drawn to scale</li><li>Calendar reminders for the next three months</li></ul></div>
+    <div class="box"><h5>Camera, Logbook and Stack</h5><ul><li>Starting aperture, shutter, ISO and zoom</li><li>A logbook of your shots and what you learned</li><li>Stack: combines a burst of the moon, a planet or the sun into one cleaner, sharper picture</li></ul></div>
+  </div>`,
+  steps:[
+    ["Choose your place","Pick a city at the top, or My location."],
+    ["Check tonight","The Night page says whether it's worth going out, when, and which settings to start with."],
+    ["Plan ahead","Look at Next great nights or the Calendar, and save reminders."],
+    ["Find a spot","Open Map and tap a pin to see photos from there, then tap Save."],
+    ["Line up a moon shot","Tap Moon shot to see when the moon or sun meets a landmark."],
+    ["Shoot and log","Follow the Camera page, then add the shot to your Logbook."],
+    ["Stack a burst","Open Stack and add 10 to 100 shots from the same night. RAW files give the best colour."]
+  ],
+  flow:[
+    ["you","You pick a place",""],
+    ["device","Sun and moon worked out","Positions, times and night ratings are calculated in the page."],
+    ["cloud","Forecast fetched","The Worker asks Open-Meteo for cloud, rain and wind, using a rounded location."],
+    ["ext","Spots and photos looked up","The map asks Wikipedia, Wikimedia Commons and OpenStreetMap about the area on screen."],
+    ["device","Your pins, logbook and stacks stay here","Photos you add or stack are processed on your device."]
+  ],
+  under:`<table class="files">
+    <tr><td>public/core.js</td><td>Moon maths, night ratings and exposure rules.</td></tr>
+    <tr><td>public/spots.js</td><td>The Map page: photo spots, photos and light directions.</td></tr>
+    <tr><td>public/plan.js</td><td>The Moon shot page: landmark line-ups and the drawing to scale.</td></tr>
+    <tr><td>public/stack-worker.js</td><td>Reads, lines up and stacks photos in the background.</td></tr>
+    <tr><td>src/worker.js</td><td>Cloudflare Worker that fetches the forecast and keeps it for an hour.</td></tr>
+  </table>
+  <p style="margin-top:14px">Weather data by Open-Meteo. Maps and landmarks by OpenStreetMap contributors. Spots come from Wikipedia and photos from Wikimedia Commons, each with its author, licence and link.</p>`,
+  privacy:`<ul><li>Your photos, pins and logbook stay on your device. No account needed.</li><li>For the forecast, your location is rounded to about 11 km before it leaves the browser.</li><li>Spot searches send the centre of the map, rounded to about 1 km. Looking up photos sends the exact spot you tapped or pin you dropped.</li><li>Clearing your browser data deletes the logbook, so use Save a backup.</li></ul>`,
+  limits:`<div class="note warn">Never point a camera or your eyes at the sun without a proper solar filter.</div><ul><li>Times are in Indian Standard Time.</li><li>Settings and drawings are worked out for a Fujifilm X-M5 with a 50-230 mm lens. Treat them as a starting point on other cameras.</li><li>Line-ups assume level ground and ignore hills and buildings. Many landmark heights are estimates.</li><li>Stacking takes up to 60 shots on a phone and 400 on a computer.</li></ul>`
 }
 ];
 
 const CMP=[
- ["Where it runs","GitHub Pages","Cloudflare Worker","Cloudflare Worker","GitHub Pages","Cloudflare Worker"],
- ["Uses AI",0,0,0,0,"Optional"],
- ["Needs an API key",0,0,0,0,"Only for AI"],
- ["Sends your content out","No","No","No","No","Only if you turn on AI"],
- ["Saves on your device","Songs, clips","Shortlist","—","—","Words library"],
- ["Installable app",1,1,1,1,1],
- ["Works offline","Once loaded",1,1,1,1]
+ ["Where it runs","GitHub Pages","Cloudflare Worker","Cloudflare Worker","GitHub Pages","Cloudflare Worker","Cloudflare Worker","Cloudflare Worker"],
+ ["Uses AI",0,0,0,0,"Optional",0,0],
+ ["Needs an API key",0,0,0,0,"Only for AI",0,0],
+ ["Sends your content out","No","No","No","No","Only if you turn on AI","No","No photos. Rough location for weather and maps"],
+ ["Saves on your device","Songs, clips","Shortlist","—","—","Words library","Carousels","Logbook, saved spots, photo pins"],
+ ["Installable app",1,1,1,1,1,1,1],
+ ["Works offline","Once loaded",1,1,1,1,1,"Except map and weather"]
 ];
 
 const GLOSS=[
@@ -414,6 +486,9 @@ const GLOSS=[
  ["Lanczos-3","A high-quality resizing method that keeps edges sharp when shrinking photos."],
  ["Echo shot","One photo that shows the same moving subject several times. Also called a sequence shot."],
  ["Time slice","One photo made of strips taken at different moments, such as a sky going from day to night."],
+ ["Seamless carousel","An Instagram post where one wide picture runs across several slides, so swiping feels continuous."],
+ ["RAW file","The unprocessed picture a camera saves, such as a Fujifilm RAF. It holds more detail and colour than a JPEG."],
+ ["Photo stacking","Lining up many shots of the same subject and combining them, which lowers noise and brings out fine detail."],
  ["Clean plate","A picture of a place with the moving people and cars removed."]
 ];
 
